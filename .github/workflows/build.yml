@@ -76,7 +76,10 @@ jobs:
       - name: Exercise the player on an Android 15 emulator
         run: |
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64" > out/sdk.log
+          sdk="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+          test -x "$sdk"
+          export PATH="$(dirname "$sdk"):$PATH"
+          "$sdk" "emulator" "system-images;android-35;google_apis;x86_64" > out/sdk.log
           npx playwright install --only-shell chromium
           ./scripts/test-mobile.sh android
       - uses: actions/upload-artifact@v4
