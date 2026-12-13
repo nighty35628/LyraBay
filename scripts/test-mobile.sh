@@ -41,7 +41,7 @@ case "$1" in
         emulator=emulator-5556
         export ANDROID_SERIAL="$emulator"
         emulator -avd LyraBayTests -port 5556 -no-window -no-boot-anim -no-audio -no-snapshot \
-            -gpu swiftshader_indirect -camera-back none -camera-front none -cores 2 >out/emulator.log 2>&1 &
+            -gpu software -memory 3072 -camera-back none -camera-front none -cores 2 >out/emulator.log 2>&1 &
         pid=$!
         for attempt in {1..160}; do
             if ! kill -0 "$pid" 2>/dev/null; then tail -40 out/emulator.log; exit 1; fi
@@ -49,14 +49,18 @@ case "$1" in
             sleep 2
         done
         adb shell getprop sys.boot_completed | grep -q 1
+        adb shell wm size 720x1560
+        adb shell wm density 300
         adb shell input keyevent KEYCODE_WAKEUP
         adb shell wm dismiss-keyguard
         adb reverse tcp:4173 tcp:4173
         adb install -r -t android/app/build/outputs/apk/debug/app-debug.apk
         adb install -r -t android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-        adb shell am instrument -w io.github.lyrabay.android.test/io.github.lyrabay.android.PlaybackChecks | tee out/android-results.txt
-        if ! grep -q "playback=PASS" out/android-results.txt; then
-            adb logcat -d -s AndroidRuntime:E chromium:E | tail -35
+        status=0
+        adb shell am instrument -w io.github.lyrabay.android.test/io.github.lyrabay.android.PlaybackChecks | tee out/android-results.txt || status=$?
+        if [[ $status -ne 0 ]] || ! grep -q "playback=PASS" out/android-results.txt; then
+            tail -40 out/emulator.log
+            adb logcat -d -s AndroidRuntime:E chromium:E | tail -35 || true
             exit 1
         fi
         adb exec-out run-as io.github.lyrabay.android cat files/android.png > out/android.png
