@@ -61,20 +61,57 @@ public final class PlaybackChecks extends Instrumentation {
     return "FAIL timed out during " + last;
   }
 
+  // The fixture's second sleeve has both pale sky and dark mountains.
+  // Verify the actual surface, not just the DOM or a completed audio command.
+  private boolean coverVisible(android.graphics.Bitmap frame) {
+    int w = frame.getWidth(), h = frame.getHeight();
+    int dark = 255, light = 0;
+    for (int y = h * 20 / 100; y < h * 44 / 100; y += 6) {
+      for (int x = w / 5; x < w * 4 / 5; x += 6) {
+        int value = android.graphics.Color.green(frame.getPixel(x, y));
+        dark = Math.min(dark, value);
+        light = Math.max(light, value);
+      }
+    }
+    return light - dark > 90;
+  }
+
+  private void verifyFrame() throws Exception {
+    CompletableFuture<Void> rendered = new CompletableFuture<>();
+    runOnMainSync(
+        () ->
+            page.postVisualStateCallback(
+                1L,
+                new WebView.VisualStateCallback() {
+                  @Override
+                  public void onComplete(long id) {
+                    rendered.complete(null);
+                  }
+                }));
+    rendered.get(20, TimeUnit.SECONDS);
+    for (int attempt = 0; attempt < 12; attempt++) {
+      SystemClock.sleep(600);
+      android.graphics.Bitmap screen = getUiAutomation().takeScreenshot();
+      if (screen == null) continue;
+      try {
+        if (!coverVisible(screen)) continue;
+        try (OutputStream out = getTargetContext().openFileOutput("android.png", 0)) {
+          screen.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+        }
+        return;
+      } finally {
+        screen.recycle();
+      }
+    }
+    throw new AssertionError("second album cover did not reach the display");
+  }
+
   @Override
   public void onStart() {
     String status;
     try {
       status = runPlayer();
-      if ("PASS".equals(status)) {
-        android.graphics.Bitmap screen = getUiAutomation().takeScreenshot();
-        if (screen != null) {
-          try (OutputStream out = getTargetContext().openFileOutput("android.png", 0)) {
-            screen.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
-          }
-          screen.recycle();
-        }
-      }
+      if ("PASS".equals(status)) verifyFrame();
     } catch (Throwable e) {
       status = "FAIL " + e;
     }

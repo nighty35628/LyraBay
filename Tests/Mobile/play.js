@@ -36,6 +36,7 @@
     click(".dock-left .track");
     await until("now playing", () => el(".stage .main-art img")?.naturalWidth > 0);
     await delay(800);
+    const initialArt = el(".main-art img").currentSrc;
     const tone = el(".stage").style.getPropertyValue("--tone");
     click(".stage .lucide-skip-forward");
     await until("next track", () => el(".stage h1")?.textContent === "Leaving the City");
@@ -52,6 +53,20 @@
     click(".modes button:nth-child(2)");
     click(".stage .play");
     await until("pause", () => el(".stage .play .lucide-play"));
+    // A successful playback callback can precede the first composited frame
+    // when switching back from a hidden panel, especially on software GPUs.
+    await until("second cover", () => {
+      const img = el(".main-art .art:last-child img");
+      return (
+        img?.naturalWidth > 0 &&
+        img.currentSrc !== initialArt &&
+        img.getBoundingClientRect().width > 100 &&
+        !el(".main-art .depart") &&
+        Number(getComputedStyle(img).opacity) > 0.99
+      );
+    });
+    await el(".main-art img").decode();
+    for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
     await delay(900);
     if (
       el(".main-art").getBoundingClientRect().left < 0 ||
