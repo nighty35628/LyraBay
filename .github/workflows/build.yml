@@ -88,6 +88,24 @@ jobs:
           path: out/android.png
           if-no-files-found: error
 
+  browsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Check the library, motion, lyrics, queue and login across eight layouts
+        run: npm run test:ui
+
   desktop:
     strategy:
       fail-fast: false

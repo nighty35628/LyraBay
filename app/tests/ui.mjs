@@ -143,9 +143,20 @@ async function run(
     }
     const storage = await page.evaluate(() => JSON.stringify(localStorage));
     assert(!storage.includes("sample") && !storage.includes(url));
-    await page.waitForLoadState("networkidle");
-    await page.reload();
+    // Paused media can keep a range request open indefinitely. Check the
+    // active view's actual artwork and the fresh sign-in form on reload.
+    await page.waitForFunction(
+      (selector) => {
+        const art = document.querySelector(selector);
+        return art instanceof HTMLImageElement && art.complete && art.naturalWidth > 0;
+      },
+      mobile ? ".songs .row .art img" : ".search .row .art img",
+    );
+    await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForSelector("form [name=password]");
+    for (const name of ["address", "user", "password"]) {
+      assert.equal(await page.locator("form input[name=" + name + "]").inputValue(), "");
+    }
     console.log("PASS stream, artwork, lyrics, queue, navigation, session privacy", width, height);
   } catch (e) {
     await page.screenshot({ path: dir + "/failure-" + width + ".jpg", quality: 87 });
