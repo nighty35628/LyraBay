@@ -13,6 +13,8 @@ const files = [
   "LICENSE",
   "ios/README.md",
   "ios/LyraBayMobile.swift",
+  "ios/PlaybackTests.swift",
+  "Tests/Mobile/play.js",
   "ios/Info.plist",
   "ios/project.yml",
   "ios/Assets.xcassets/Contents.json",

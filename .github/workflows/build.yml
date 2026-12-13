@@ -35,19 +35,10 @@ jobs:
           name: LyraBay-iOS-unsigned
           path: dist/*-iOS-unsigned.ipa*
           if-no-files-found: error
-      - name: Launch on an iPhone simulator
+      - name: Exercise the player on an iPhone simulator
         run: |
-          set -euo pipefail
-          id="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for ds in json.load(sys.stdin)["devices"].values() for x in ds if x["name"].startswith("iPhone")))' )"
-          xcrun simctl boot "$id"
-          xcodebuild -project ios/LyraBay.xcodeproj -scheme LyraBay -configuration Debug \
-            -destination "platform=iOS Simulator,id=$id" -derivedDataPath out/xcode build
-          xcrun simctl bootstatus "$id" -b
-          xcrun simctl install "$id" out/xcode/Build/Products/Debug-iphonesimulator/LyraBay.app
-          xcrun simctl launch "$id" io.github.lyrabay.LyraBayMobile
-          sleep 8
-          xcrun simctl io "$id" screenshot out/iphone.png
-          xcrun simctl spawn "$id" launchctl list | grep io.github.lyrabay.LyraBayMobile
+          npx playwright install --only-shell chromium
+          ./scripts/test-mobile.sh ios
       - uses: actions/upload-artifact@v4
         with:
           name: iPhone-preview
@@ -57,7 +48,7 @@ jobs:
         run: swift run LyraChecks && swift build --product LyraBay
 
   android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
@@ -76,11 +67,22 @@ jobs:
       - run: npm ci --no-audit --no-fund && npm run build
       - name: Build with the Android SDK
         working-directory: android
-        run: ./gradlew --no-daemon :app:assembleRelease :app:assembleDebug
+        run: ./gradlew --no-daemon :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
           name: LyraBay-Android-unsigned
           path: android/app/build/outputs/apk/release/*-unsigned.apk
+          if-no-files-found: error
+      - name: Exercise the player on an Android 15 emulator
+        run: |
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64" > out/sdk.log
+          npx playwright install --only-shell chromium
+          ./scripts/test-mobile.sh android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-preview
+          path: out/android.png
           if-no-files-found: error
 
   desktop:
