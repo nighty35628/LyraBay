@@ -35,8 +35,6 @@ jobs:
           name: LyraBay-iOS-unsigned
           path: dist/*-iOS-unsigned.ipa*
           if-no-files-found: error
-      - name: Verify macOS sources and queue logic
-        run: swift run LyraChecks && swift build --product LyraBay
       - name: Launch on an iPhone simulator
         run: |
           set -euo pipefail
@@ -55,6 +53,8 @@ jobs:
           name: iPhone-preview
           path: out/iphone.png
           if-no-files-found: error
+      - name: Verify macOS sources and queue logic
+        run: swift run LyraChecks && swift build --product LyraBay
 
   android:
     runs-on: ubuntu-latest
@@ -87,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 16
     steps:

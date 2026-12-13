@@ -16,7 +16,9 @@ import ImageIO
 final class ArtworkStore {
     static let shared = ArtworkStore()
     private let cache = NSCache<NSString, PlatformImage>()
-    private var pending: [String: Task<PlatformImage?, Never>] = [:]
+    // NSImage is not Sendable in older SDKs. Keep each decoded image on the main
+    // actor while concurrent callers share only the completion of the load.
+    private var pending: [String: Task<Void, Never>] = [:]
 
     private init() {
         cache.countLimit = 340
@@ -27,22 +29,25 @@ final class ArtworkStore {
         guard let artID = artID?.nonempty, let service else { return nil }
         let key = "\(service.id)/\(size)/\(artID)"
         if let image = cache.object(forKey: key as NSString) { return image }
-        if let task = pending[key] { return await task.value }
-        let task = Task<PlatformImage?, Never> {
+        if let task = pending[key] {
+            await task.value
+            return cache.object(forKey: key as NSString)
+        }
+        let task = Task<Void, Never> { @MainActor in
             guard let data = try? await service.artwork(artID, size: size),
                 let cg = await Self.decode(data, size: size), !Task.isCancelled
-            else { return nil }
+            else { return }
             #if os(macOS)
                 let image = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
             #else
                 let image = UIImage(cgImage: cg)
             #endif
             cache.setObject(image, forKey: key as NSString, cost: cg.bytesPerRow * cg.height)
-            return image
         }
         pending[key] = task
         defer { pending[key] = nil }
-        return await task.value
+        await task.value
+        return cache.object(forKey: key as NSString)
     }
 
     private nonisolated static func decode(_ data: Data, size: Int) async -> CGImage? {

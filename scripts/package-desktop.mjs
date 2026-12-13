@@ -90,11 +90,18 @@ for (const platform of targets.length ? targets : ["win32", "linux"]) {
   await rm(output, { force: true });
   if (win && process.platform !== "win32")
     execFileSync("zip", ["-q", "-X", "-r", output, "LyraBay"], { cwd: base });
-  else
-    execFileSync("tar", [win ? "-acf" : "-czf", output, "LyraBay"], {
+  else {
+    // Host account names do not belong in public tar headers.
+    const gnu = execFileSync("tar", ["--version"], { encoding: "utf8" }).includes("GNU tar");
+    const ownership = gnu
+      ? ["--owner=0", "--group=0", "--numeric-owner"]
+      : ["--uid", "0", "--gid", "0", "--uname", "root", "--gname", "root"];
+    const args = win ? ["-acf", output] : ["-czf", output, ...ownership];
+    execFileSync("tar", [...args, "LyraBay"], {
       cwd: base,
       env: { ...process.env, COPYFILE_DISABLE: "1" },
     });
+  }
   await writeFile(output + ".sha256", (await checksum(output)) + "  " + basename(output) + "\n");
   console.log("Created " + basename(output));
 }
