@@ -1,0 +1,44 @@
+name: LyraBay
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  generateEmptyDirectories: false
+targets:
+  LyraBay:
+    type: application
+    platform: iOS
+    sources:
+      - LyraBayMobile.swift
+      - ../Sources/HarborKit
+      - ../Sources/LyraBay/LocalStore.swift
+      - ../Sources/LyraBay/ArtworkStore.swift
+      - ../Sources/LyraBay/Player.swift
+      - ../Sources/LyraBay/Bridge.swift
+      - Assets.xcassets
+      - path: ../out/web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        INFOPLIST_FILE: Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.lyrabay.LyraBayMobile
+        PRODUCT_NAME: LyraBay
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_VERSION: "6.0"
+        OTHER_SWIFT_FLAGS: "$(inherited) -package-name lyrabay"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 2
+        MARKETING_VERSION: 2.0.0
+schemes:
+  LyraBay:
+    build:
+      targets:
+        LyraBay: all
+    run:
+      config: Debug
+    archive:
+      config: Release

@@ -1,13 +1,16 @@
 import CryptoKit
 import Foundation
-import HarborKit
 import Security
+
+#if SWIFT_PACKAGE
+    import HarborKit
+#endif
 
 enum Vault {
     private static var identity: [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "io.github.lyrabay.LyraBay.connection",
+            kSecAttrService as String: "io.github.lyrabay.LyraBay2.connection",
             kSecAttrAccount as String: "Navidrome",
         ]
     }
@@ -27,7 +30,7 @@ enum Vault {
     static func save(_ account: Account) throws {
         let data = try JSONEncoder().encode(account)
         let values: [String: Any] = [
-            kSecValueData as String: data, kSecAttrLabel as String: "LyraBay — Navidrome",
+            kSecValueData as String: data, kSecAttrLabel as String: "LyraBay 2 — Navidrome",
         ]
         var status = SecItemUpdate(identity as CFDictionary, values as CFDictionary)
         if status == errSecItemNotFound {
@@ -52,9 +55,23 @@ struct SessionFile: Sendable {
     init(_ account: Account) {
         let data = Data((account.server.absoluteString + "\n" + account.user).utf8)
         let key = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-        directory = URL.applicationSupportDirectory.appending(path: "LyraBay", directoryHint: .isDirectory)
+        directory = URL.applicationSupportDirectory.appending(path: "LyraBay 2", directoryHint: .isDirectory)
         url = directory.appending(path: key + ".json")
     }
+
+    #if os(macOS)
+        func importPreviousIfNeeded() throws {
+            let previous = URL.applicationSupportDirectory.appending(path: "LyraBay")
+                .appending(path: url.lastPathComponent)
+            guard !FileManager.default.fileExists(atPath: url.path),
+                FileManager.default.fileExists(atPath: previous.path)
+            else { return }
+            try FileManager.default.createDirectory(
+                at: directory, withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700])
+            try FileManager.default.copyItem(at: previous, to: url)
+        }
+    #endif
 
     func load() -> ListeningState {
         Self.work.sync {

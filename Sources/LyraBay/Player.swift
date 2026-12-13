@@ -1,22 +1,27 @@
 import AVFoundation
-import AppKit
 import Foundation
-import HarborKit
 import MediaPlayer
 import Observation
 
+#if os(macOS)
+    import AppKit
+#else
+    import UIKit
+#endif
+#if SWIFT_PACKAGE
+    import HarborKit
+#endif
+
 @MainActor @Observable
 final class Player {
-    enum Phase { case idle, loading, playing, paused, failed }
-    private(set) var queue = PlayQueue()
-    private(set) var recent: [Song] = []
+    enum Phase: String { case idle, loading, playing, paused, failed }
+    private(set) var revision = 0
+    private(set) var queue = PlayQueue() { didSet { revision &+= 1 } }
+    private(set) var recent: [Song] = [] { didSet { revision &+= 1 } }
     private(set) var phase = Phase.idle
     private(set) var elapsed: Double = 0
     private(set) var duration: Double = 0
     private(set) var transcoding = false
-    private(set) var lyrics: [Lyric] = []
-    private(set) var lyricsLoading = false
-    private(set) var lyricsError: ServiceError?
     var reportPlays = UserDefaults.standard.bool(forKey: "reportPlays") {
         didSet { UserDefaults.standard.set(reportPlays, forKey: "reportPlays") }
     }
@@ -43,7 +48,6 @@ final class Player {
     @ObservationIgnored private var didEnd: NSObjectProtocol?
     @ObservationIgnored private var didFail: NSObjectProtocol?
     @ObservationIgnored private var ticker: Task<Void, Never>?
-    @ObservationIgnored private var lyricsTask: Task<Void, Never>?
     @ObservationIgnored private var artTask: Task<Void, Never>?
     @ObservationIgnored private var art: MPMediaItemArtwork?
     @ObservationIgnored private var generation = UUID()
@@ -62,7 +66,46 @@ final class Player {
         av.volume = Float(volume)
         av.actionAtItemEnd = .pause
         av.automaticallyWaitsToMinimizeStalling = true
+        #if os(iOS)
+            av.allowsExternalPlayback = true
+            monitorAudioSession()
+        #endif
     }
+    #if os(iOS)
+        @ObservationIgnored private var interruptions: NSObjectProtocol?
+        @ObservationIgnored private var routes: NSObjectProtocol?
+        @ObservationIgnored private var interrupted = false
+        private func monitorAudioSession() {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playback, mode: .default, options: [])
+            interruptions = NotificationCenter.default.addObserver(
+                forName: AVAudioSession.interruptionNotification, object: session, queue: .main
+            ) { [weak self] note in
+                let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+                Task { @MainActor in
+                    guard let self else { return }
+                    if type == AVAudioSession.InterruptionType.began.rawValue {
+                        self.interrupted = self.active
+                        self.pause()
+                    } else if self.interrupted {
+                        self.interrupted = false
+                        if AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume) {
+                            self.resume()
+                        }
+                    }
+                }
+            }
+            routes = NotificationCenter.default.addObserver(
+                forName: AVAudioSession.routeChangeNotification, object: session, queue: .main
+            ) { [weak self] note in
+                guard let value = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                    value == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+                else { return }
+                Task { @MainActor in self?.pause() }
+            }
+        }
+    #endif
 
     func connect(_ client: Service, persist: Bool = true) {
         reset()
@@ -77,7 +120,6 @@ final class Player {
                 if duration > 0 && elapsed >= duration - 0.5 { elapsed = 0 }
                 transcoding = preferMP3 || song.needsTranscoding
                 phase = .paused
-                fetchLyrics()
             }
         }
     }
@@ -92,10 +134,6 @@ final class Player {
         elapsed = 0
         duration = 0
         phase = .idle
-        lyricsTask?.cancel()
-        lyrics = []
-        lyricsLoading = false
-        lyricsError = nil
         art = nil
         artTask?.cancel()
         hasStarted = false
@@ -125,7 +163,6 @@ final class Player {
             phase = .paused
             duration = song?.duration ?? 0
             transcoding = preferMP3 || (song?.needsTranscoding ?? false)
-            fetchLyrics()
         }
         save()
     }
@@ -157,7 +194,6 @@ final class Player {
             elapsed = 0
             duration = song?.duration ?? 0
             transcoding = preferMP3 || (song?.needsTranscoding ?? false)
-            fetchLyrics()
         }
         save()
     }
@@ -197,6 +233,9 @@ final class Player {
 
     func resume() {
         guard !active, song != nil else { return }
+        #if os(iOS)
+            try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
         if av.currentItem == nil || phase == .failed {
             start(at: elapsed)
         } else {
@@ -249,7 +288,10 @@ final class Player {
 
     private func start(at seconds: Double = 0, retryMP3: Bool = false, autoplay: Bool = true) {
         guard let service, let song else { return }
-        if !controlsEnabled {
+        #if os(iOS)
+            if autoplay { try? AVAudioSession.sharedInstance().setActive(true) }
+        #endif
+        if !controlsEnabled && !av.isMuted {
             installControls()
             controlsEnabled = true
         }
@@ -274,7 +316,6 @@ final class Player {
             meter = PlayMeter()
             hasStarted = false
             art = nil
-            fetchLyrics()
             loadArtwork()
         }
         didEnd = NotificationCenter.default.addObserver(
@@ -421,24 +462,6 @@ final class Player {
         }
     }
 
-    func fetchLyrics() {
-        lyricsTask?.cancel()
-        lyrics = []
-        lyricsError = nil
-        lyricsLoading = false
-        guard let service, let song else { return }
-        lyricsLoading = true
-        lyricsTask = Task { [weak self] in
-            defer { if !Task.isCancelled { self?.lyricsLoading = false } }
-            do {
-                let result = try await service.lyrics(song)
-                if !Task.isCancelled { self?.lyrics = result }
-            } catch {
-                if !Task.isCancelled { self?.lyricsError = error as? ServiceError ?? .connection }
-            }
-        }
-    }
-
     private func loadArtwork() {
         artTask?.cancel()
         let id = song?.coverArt
@@ -446,12 +469,16 @@ final class Player {
         artTask = Task { [weak self] in
             guard let image = await ArtworkStore.shared.image(id, size: 768, from: source), !Task.isCancelled
             else { return }
-            // MediaPlayer asks for the image on its own queue, outside the main actor.
-            guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
-            let size = image.size
-            self?.art = MPMediaItemArtwork(boundsSize: size) { @Sendable _ in
-                NSImage(cgImage: cg, size: size)
-            }
+            #if os(iOS)
+                self?.art = MPMediaItemArtwork(boundsSize: image.size) { @Sendable _ in image }
+            #else
+                // MediaPlayer asks for the image on its own queue, outside the main actor.
+                guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+                let size = image.size
+                self?.art = MPMediaItemArtwork(boundsSize: size) { @Sendable _ in
+                    NSImage(cgImage: cg, size: size)
+                }
+            #endif
             self?.publish()
         }
     }
@@ -459,12 +486,14 @@ final class Player {
     private func clearMediaInfo() {
         guard controlsEnabled else { return }
         let center = MPNowPlayingInfoCenter.default()
-        center.playbackState = .stopped
+        #if os(macOS)
+            center.playbackState = .stopped
+        #endif
         center.nowPlayingInfo = nil
     }
 
     private func publish() {
-        guard let song, hasStarted else { return }
+        guard let song, hasStarted, controlsEnabled else { return }
         let center = MPNowPlayingInfoCenter.default()
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: song.title,
@@ -476,7 +505,9 @@ final class Player {
         ]
         if let art { info[MPMediaItemPropertyArtwork] = art }
         center.nowPlayingInfo = info
-        center.playbackState = played ? .playing : .paused
+        #if os(macOS)
+            center.playbackState = played ? .playing : .paused
+        #endif
     }
 
     private func installControls() {

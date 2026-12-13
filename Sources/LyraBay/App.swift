@@ -1,6 +1,7 @@
 import AppKit
 import HarborKit
 import SwiftUI
+import WebKit
 
 @main
 struct EntryPoint {
@@ -29,13 +30,14 @@ struct EntryPoint {
                 let albums = try await client.albums(.newest, size: 1)
                 if configure {
                     try Vault.save(account)
+                    if args.contains("--import-queue") { try SessionFile(account).importPreviousIfNeeded() }
                     guard try Vault.load() == account else { throw ServiceError.keychain(-1) }
                     print("Saved verified connection to Keychain.")
                 }
                 print("Navidrome \(version) connected. Album query succeeded. Sample count \(albums.count).")
                 exit(0)
             } catch {
-                print(Language.english.error(error))
+                print("Connection check failed (\(Bridge.message(error))).")
                 exit(1)
             }
         }
@@ -65,72 +67,117 @@ struct EntryPoint {
 
 struct LyraBayApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var library = Library()
+    @State private var bridge = Bridge()
     @AppStorage("menuPlayer") private var menuPlayer = true
     var body: some Scene {
         Window("LyraBay", id: "main") {
-            RootView().environment(library)
+            MacSurface(bridge: bridge)
+                .ignoresSafeArea()
+                .frame(minWidth: 780, minHeight: 575)
+                .background(Color(red: 0.064, green: 0.064, blue: 0.078))
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) {
+                    _ in
+                    bridge.player.save(flush: true)
+                }
         }
-        .defaultSize(width: 1180, height: 790)
+        .defaultSize(width: 1240, height: 832)
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
-        .commands { LyraCommands(library: library) }
+        .commands { LyraCommands(bridge: bridge) }
         MenuBarExtra("LyraBay", systemImage: "waveform", isInserted: $menuPlayer) {
-            MenuPlayer().environment(library).preferredColorScheme(library.appearance.scheme)
+            MenuControls(bridge: bridge)
         }
         .menuBarExtraStyle(.window)
     }
 }
 
+struct MacSurface: NSViewRepresentable {
+    let bridge: Bridge
+    func makeNSView(context: Context) -> WKWebView { bridge.webView() }
+    func updateNSView(_ view: WKWebView, context: Context) {}
+}
+
+struct MenuControls: View {
+    @Environment(\.openWindow) private var openWindow
+    let bridge: Bridge
+    private var p: Player { bridge.player }
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack(spacing: 12) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 48, height: 48)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(p.song?.title ?? "LyraBay").font(.headline).lineLimit(1)
+                    Text(p.song?.byline ?? "Navidrome").foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer()
+                Button {
+                    openWindow(id: "main")
+                    NSApp.activate(ignoringOtherApps: true)
+                } label: {
+                    Image(systemName: "arrow.up.forward.app")
+                }
+            }
+            if p.song != nil {
+                HStack(spacing: 36) {
+                    Button {
+                        p.previous()
+                    } label: {
+                        Image(systemName: "backward.fill")
+                    }
+                    Button {
+                        p.toggle()
+                    } label: {
+                        Image(systemName: p.active ? "pause.circle.fill" : "play.circle.fill").font(
+                            .system(size: 32))
+                    }
+                    Button {
+                        p.next()
+                    } label: {
+                        Image(systemName: "forward.fill")
+                    }.disabled(!p.queue.hasNext)
+                }.font(.title3)
+                HStack {
+                    Image(systemName: "speaker.fill")
+                    Slider(value: Binding(get: { p.volume }, set: { p.volume = $0 }), in: 0...1)
+                    Image(systemName: "speaker.wave.3.fill")
+                }.foregroundStyle(.secondary)
+            }
+        }.buttonStyle(.plain).frame(width: 260).padding(19)
+    }
+}
+
 struct LyraCommands: Commands {
-    let library: Library
+    let bridge: Bridge
+    private var p: Player { bridge.player }
+    func t(_ en: String, _ zh: String) -> String {
+        let tag = Locale.preferredLanguages.first ?? "en"
+        return tag.hasPrefix("zh") || tag.hasSuffix("-CN") ? zh : en
+    }
     var body: some Commands {
-        let t = library.t
-        let player = library.player
         CommandGroup(replacing: .appSettings) {
-            Button(t("Settings…", "设置…")) { library.showSettings() }
-                .keyboardShortcut(",", modifiers: .command)
-                .disabled(library.service == nil || library.sheet != nil)
+            Button(t("Settings…", "设置…")) { bridge.send("settings") }.keyboardShortcut(",")
         }
         CommandGroup(after: .textEditing) {
-            Button(t("Search", "搜索")) {
-                library.fullPlayer = false
-                library.searchFocus += 1
-            }.keyboardShortcut("f", modifiers: .command).disabled(library.service == nil || library.sheet != nil)
+            Button(t("Search", "搜索")) { bridge.send("search") }.keyboardShortcut("f")
         }
         CommandMenu(t("Playback", "播放")) {
-            Button(player.active ? t("Pause", "暂停") : t("Play", "播放")) { player.toggle() }
-                .keyboardShortcut("p", modifiers: .command).disabled(player.song == nil)
-            Button(t("Previous", "上一首")) { player.previous() }
-                .keyboardShortcut(.leftArrow, modifiers: .command).disabled(player.song == nil)
-            Button(t("Next", "下一首")) { player.next() }
-                .keyboardShortcut(.rightArrow, modifiers: .command).disabled(!player.queue.hasNext)
+            Button(p.active ? t("Pause", "暂停") : t("Play", "播放")) { bridge.send("toggle") }.keyboardShortcut("p")
+            Button(t("Previous", "上一首")) { p.previous() }.keyboardShortcut(.leftArrow)
+            Button(t("Next", "下一首")) { p.next() }.keyboardShortcut(.rightArrow).disabled(!p.queue.hasNext)
             Divider()
-            Button(t("Shuffle", "随机播放")) { player.shuffle() }
-                .keyboardShortcut("s", modifiers: [.command, .shift]).disabled(player.queue.items.count < 2)
-            Button(t("Change repeat mode", "切换循环模式")) { player.cycleRepeat() }
-                .keyboardShortcut("r", modifiers: [.command, .shift]).disabled(player.song == nil)
-            Button(t("Toggle favorite", "切换收藏")) { if let song = player.song { library.star(song) } }
-                .keyboardShortcut("d", modifiers: .command).disabled(player.song == nil)
+            Button(t("Shuffle", "随机播放")) { p.shuffle() }.keyboardShortcut("s", modifiers: [.command, .shift])
+            Button(t("Change repeat mode", "切换循环模式")) { p.cycleRepeat() }.keyboardShortcut(
+                "r", modifiers: [.command, .shift])
+            Button(t("Toggle favorite", "切换收藏")) { bridge.send("star") }.keyboardShortcut("d")
             Divider()
-            Button(t("Now Playing", "正在播放")) { library.fullPlayer.toggle() }
-                .keyboardShortcut("l", modifiers: .command).disabled(player.song == nil)
-            Button(t("Queue", "播放队列")) { library.show(.queue) }
-                .keyboardShortcut("j", modifiers: .command).disabled(library.service == nil)
-            Button(t("Lyrics", "歌词")) { library.show(.lyrics) }
-                .keyboardShortcut("y", modifiers: .command).disabled(library.service == nil)
+            Button(t("Now Playing", "正在播放")) { bridge.send("focus") }.keyboardShortcut("l")
+            Button(t("Queue", "播放队列")) { bridge.send("queue") }.keyboardShortcut("j")
+            Button(t("Lyrics", "歌词")) { bridge.send("lyrics") }.keyboardShortcut("y")
         }
         CommandMenu(t("Library", "音乐库")) {
-            Button(t("Back", "后退")) { library.back() }.keyboardShortcut("[", modifiers: .command).disabled(
-                !library.canGoBack)
-            Button(t("Forward", "前进")) { library.forward() }.keyboardShortcut("]", modifiers: .command).disabled(
-                library.forwardStack.isEmpty)
-            Button(t("Refresh", "刷新")) { library.refresh() }
-                .keyboardShortcut("r", modifiers: .command).disabled(library.service == nil)
-            Divider()
-            ForEach([Page.home, .albums, .songs, .artists, .playlists, .favorites, .recent], id: \.self) { page in
-                Button(page.title(t)) { library.navigate(page) }.disabled(library.service == nil)
-            }
+            Button(t("Back", "后退")) { bridge.send("back") }.keyboardShortcut("[")
+            Button(t("Forward", "前进")) { bridge.send("forward") }.keyboardShortcut("]")
+            Button(t("Refresh", "刷新")) { bridge.send("refresh") }.keyboardShortcut("r")
         }
     }
 }

@@ -1,0 +1,377 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		127669FE3E5FFED4AD2C09F7 /* Bridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90DB3BD8FCFADC425238FE6D /* Bridge.swift */; };
+		14835D4E7796E8CE0E4FA684 /* LyraBayMobile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41F304F18BA3D1812EBB51FD /* LyraBayMobile.swift */; };
+		20570A88D680B7154CE9D536 /* LocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5094C23267F370F86C09FA4E /* LocalStore.swift */; };
+		24AF88418DD990D23AABA45C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AD617D4B8ADAFC26710FE5EA /* Assets.xcassets */; };
+		271B9E9584C073E9FFBE1A41 /* ArtworkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F005DA021CB05E626B42D54 /* ArtworkStore.swift */; };
+		79D8C690EA4C7B977A60D835 /* web in Resources */ = {isa = PBXBuildFile; fileRef = 66B5A2F2B62E13C3C9E560CF /* web */; };
+		C26C1F0656D176BF9E9B4DB0 /* Service.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4D5170252FB194E524BE3D /* Service.swift */; };
+		F315C80EBB69CB94143F946F /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B94805B823F989F40FB2F54A /* Models.swift */; };
+		F95723B9C4EB86B1D74C7E5D /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = 214C9711F2DB111282A146FC /* Player.swift */; };
+		F9E2877E0037812E9C97DD74 /* Queue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83C3C6CD1CBAEB0833C59289 /* Queue.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1F005DA021CB05E626B42D54 /* ArtworkStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkStore.swift; sourceTree = "<group>"; };
+		214C9711F2DB111282A146FC /* Player.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
+		41F304F18BA3D1812EBB51FD /* LyraBayMobile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyraBayMobile.swift; sourceTree = "<group>"; };
+		4D4D5170252FB194E524BE3D /* Service.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Service.swift; sourceTree = "<group>"; };
+		5094C23267F370F86C09FA4E /* LocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalStore.swift; sourceTree = "<group>"; };
+		66B5A2F2B62E13C3C9E560CF /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; name = web; path = ../out/web; sourceTree = SOURCE_ROOT; };
+		6FF510C6F95893F8188A030C /* LyraBay.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LyraBay.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		83C3C6CD1CBAEB0833C59289 /* Queue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Queue.swift; sourceTree = "<group>"; };
+		90DB3BD8FCFADC425238FE6D /* Bridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bridge.swift; sourceTree = "<group>"; };
+		AD617D4B8ADAFC26710FE5EA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B94805B823F989F40FB2F54A /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		260CE3B0AC17072EB02AA5CD = {
+			isa = PBXGroup;
+			children = (
+				B806A801E944CD4BE12C1191 /* LyraBay */,
+				AD617D4B8ADAFC26710FE5EA /* Assets.xcassets */,
+				41F304F18BA3D1812EBB51FD /* LyraBayMobile.swift */,
+				5C63709D86915C6AB82AC744 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		29F9E7D2D919B8B62C77FBED /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				E492EB3DC7EBE49B2ADAA084 /* HarborKit */,
+				54497340B348C0CDCEBBF84C /* LyraBay */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		54497340B348C0CDCEBBF84C /* LyraBay */ = {
+			isa = PBXGroup;
+			children = (
+				1F005DA021CB05E626B42D54 /* ArtworkStore.swift */,
+				90DB3BD8FCFADC425238FE6D /* Bridge.swift */,
+				5094C23267F370F86C09FA4E /* LocalStore.swift */,
+				214C9711F2DB111282A146FC /* Player.swift */,
+			);
+			path = LyraBay;
+			sourceTree = "<group>";
+		};
+		5C63709D86915C6AB82AC744 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6FF510C6F95893F8188A030C /* LyraBay.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		739FBC18A9C4BA74DF82DF50 /* out */ = {
+			isa = PBXGroup;
+			children = (
+				66B5A2F2B62E13C3C9E560CF /* web */,
+			);
+			path = out;
+			sourceTree = "<group>";
+		};
+		B806A801E944CD4BE12C1191 /* LyraBay */ = {
+			isa = PBXGroup;
+			children = (
+				739FBC18A9C4BA74DF82DF50 /* out */,
+				29F9E7D2D919B8B62C77FBED /* Sources */,
+			);
+			name = LyraBay;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		E492EB3DC7EBE49B2ADAA084 /* HarborKit */ = {
+			isa = PBXGroup;
+			children = (
+				B94805B823F989F40FB2F54A /* Models.swift */,
+				83C3C6CD1CBAEB0833C59289 /* Queue.swift */,
+				4D4D5170252FB194E524BE3D /* Service.swift */,
+			);
+			path = HarborKit;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		CC2631E356BB4C8C0577584E /* LyraBay */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E87AC3D4601E44CDAC144EAD /* Build configuration list for PBXNativeTarget "LyraBay" */;
+			buildPhases = (
+				E831292D1CA1C6F858F9C290 /* Sources */,
+				46A454011B7843CAA1D913C2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LyraBay;
+			packageProductDependencies = (
+			);
+			productName = LyraBay;
+			productReference = 6FF510C6F95893F8188A030C /* LyraBay.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		43FFDC014D4C817286EE7DF2 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					CC2631E356BB4C8C0577584E = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = B836A673B02CD9A093DE6AC8 /* Build configuration list for PBXProject "LyraBay" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 260CE3B0AC17072EB02AA5CD;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5C63709D86915C6AB82AC744 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CC2631E356BB4C8C0577584E /* LyraBay */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		46A454011B7843CAA1D913C2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				24AF88418DD990D23AABA45C /* Assets.xcassets in Resources */,
+				79D8C690EA4C7B977A60D835 /* web in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E831292D1CA1C6F858F9C290 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				271B9E9584C073E9FFBE1A41 /* ArtworkStore.swift in Sources */,
+				127669FE3E5FFED4AD2C09F7 /* Bridge.swift in Sources */,
+				20570A88D680B7154CE9D536 /* LocalStore.swift in Sources */,
+				14835D4E7796E8CE0E4FA684 /* LyraBayMobile.swift in Sources */,
+				F315C80EBB69CB94143F946F /* Models.swift in Sources */,
+				F95723B9C4EB86B1D74C7E5D /* Player.swift in Sources */,
+				F9E2877E0037812E9C97DD74 /* Queue.swift in Sources */,
+				C26C1F0656D176BF9E9B4DB0 /* Service.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		08864DC732316259241B95A9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -package-name lyrabay";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.lyrabay.LyraBayMobile;
+				PRODUCT_NAME = LyraBay;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		0CBDB8EE2B1B143984BA4C9A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		5399AEE89EBD6A3347C9907C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -package-name lyrabay";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.lyrabay.LyraBayMobile;
+				PRODUCT_NAME = LyraBay;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		ED434F345A38D33F4FF6DBCC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B836A673B02CD9A093DE6AC8 /* Build configuration list for PBXProject "LyraBay" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0CBDB8EE2B1B143984BA4C9A /* Debug */,
+				ED434F345A38D33F4FF6DBCC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E87AC3D4601E44CDAC144EAD /* Build configuration list for PBXNativeTarget "LyraBay" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5399AEE89EBD6A3347C9907C /* Debug */,
+				08864DC732316259241B95A9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 43FFDC014D4C817286EE7DF2 /* Project object */;
+}

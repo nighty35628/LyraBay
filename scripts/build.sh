@@ -11,6 +11,7 @@ for option in "$@"; do
     esac
 done
 
+npm run build
 mkdir -p dist .build
 work=$(mktemp -d "$PWD/.build/bundle.XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -35,6 +36,7 @@ fi
 if [[ "$mode" == "release" ]]; then strip -S "$executable"; fi
 
 cp Resources/Info.plist "$app/Contents/Info.plist"
+cp -R out/web "$app/Contents/Resources/web"
 cp LICENSE "$app/Contents/Resources/LICENSE.txt"
 plutil -lint "$app/Contents/Info.plist"
 swift scripts/Icon.swift "$work/master.png"

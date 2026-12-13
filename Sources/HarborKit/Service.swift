@@ -94,7 +94,7 @@ package struct Service: Sendable {
         return url
     }
 
-    private func data(_ method: String, _ parameters: [(String, String)]) async throws -> Data {
+    package func data(_ method: String, _ parameters: [(String, String)]) async throws -> Data {
         try Task.checkCancellation()
         let url = try url(method, parameters)
         do {

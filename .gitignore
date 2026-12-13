@@ -8,3 +8,15 @@ xcuserdata/
 .env*
 *.p12
 *.mobileprovision
+node_modules/
+out/
+.gradle/
+**/build/
+android/local.properties
+*.jks
+*.keystore
+*.xcuserdatad
+*.ipa
+*.apk
+*.aab
+.DS_Store

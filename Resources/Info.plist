@@ -5,11 +5,11 @@
     <key>CFBundleName</key><string>LyraBay</string>
     <key>CFBundleDisplayName</key><string>LyraBay</string>
     <key>CFBundleExecutable</key><string>LyraBay</string>
-    <key>CFBundleIdentifier</key><string>io.github.lyrabay.LyraBay</string>
+    <key>CFBundleIdentifier</key><string>io.github.lyrabay.LyraBay2</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string></array>
-    <key>CFBundleShortVersionString</key><string>1.0.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>2.0.0</string>
+    <key>CFBundleVersion</key><string>2</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleIconFile</key><string>LyraBay.icns</string>

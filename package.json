@@ -1,0 +1,41 @@
+{
+  "name": "lyrabay",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "build": "node scripts/web.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test app/tests/*.test.ts",
+    "dev": "node scripts/web.mjs --serve",
+    "desktop": "npm run build && node scripts/desktop.mjs && electron out/desktop",
+    "pack:desktop": "npm run build && node scripts/package-desktop.mjs",
+    "test:ui": "npm run build && node app/tests/ui.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "js-md5": "0.11.0",
+    "lucide-react": "1.91.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "@electron/get": "5.1.0",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "electron": "45.7.0",
+    "esbuild": "0.28.2",
+    "extract-zip": "2.0.1",
+    "playwright": "1.59.1",
+    "png-to-ico": "3.0.2",
+    "prettier": "3.10.2",
+    "resedit": "2.0.3",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

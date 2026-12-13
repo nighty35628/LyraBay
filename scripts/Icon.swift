@@ -5,10 +5,12 @@ import ImageIO
 import UniformTypeIdentifiers
 
 let size = 1024
+let fullBleed = CommandLine.arguments.contains("--square")
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
 let ctx = CGContext(
     data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
-    space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    space: space,
+    bitmapInfo: fullBleed ? CGImageAlphaInfo.noneSkipLast.rawValue : CGImageAlphaInfo.premultipliedLast.rawValue)!
 ctx.translateBy(x: 0, y: 1024)
 ctx.scaleBy(x: 1, y: -1)
 func rgb(_ value: Int, _ alpha: CGFloat = 1) -> CGColor {
@@ -21,7 +23,9 @@ func gradient(_ colors: [CGColor], _ p1: CGPoint, _ p2: CGPoint) {
         start: p1, end: p2, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
 }
 let tile = CGPath(
-    roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 184, cornerHeight: 184,
+    roundedRect: fullBleed
+        ? CGRect(x: 0, y: 0, width: 1024, height: 1024) : CGRect(x: 100, y: 100, width: 824, height: 824),
+    cornerWidth: fullBleed ? 0 : 184, cornerHeight: fullBleed ? 0 : 184,
     transform: nil)
 ctx.saveGState()
 ctx.setShadow(offset: CGSize(width: 0, height: 14), blur: 26, color: rgb(0x000000, 0.27))
