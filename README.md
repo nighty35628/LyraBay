@@ -1,73 +1,95 @@
-<p align="center"><img src="docs/icon.png" width="100" alt="LyraBay icon"></p>
+<p align="center"><img src="docs/icon.png" width="92" alt="LyraBay icon"></p>
 <h1 align="center">LyraBay</h1>
-<p align="center">A native Mac player for your Navidrome library.</p>
-<p align="center"><a href="https://github.com/nighty35628/LyraBay/releases/latest">Download for macOS</a>  ·  <a href="README.zh-CN.md">简体中文</a>  ·  <a href="LICENSE">MIT License</a></p>
+<p align="center">A player for your Navidrome collection, from desktop to pocket.</p>
+<p align="center"><a href="https://github.com/nighty35628/LyraBay/releases/latest">Downloads</a> · <a href="https://nighty35628.github.io/LyraBay/">Open web player</a> · <a href="https://github.com/nighty35628/LyraBay/raw/main/docs/lyrabay.mp4">14-second preview</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-![LyraBay in dark mode with an album spotlight, new records, a library mix and playback controls](docs/home.jpg)
+![A warm sunset cover in Now Playing alongside the current lyric](docs/player.jpg)
 
-Pick a record, start a mix from a single, or open the lyrics and jump to a line. LyraBay is a SwiftUI app for macOS 14 and later. It uses AVFoundation for audio, with no third-party runtime dependencies.
+Open the mini-player to let the record sleeve take center stage. LyraBay samples the artwork on your device and fades the room from one palette to the next. Swipe the cover left or right to change tracks, drag down to return to your library, or tap a timed lyric to jump to that line. English and Simplified Chinese are built in.
 
-## Install
+## Get the player
 
-1. Download the universal ZIP from [Releases](https://github.com/nighty35628/LyraBay/releases/latest). The app includes Apple silicon and Intel executables.
-2. Unzip it and move **LyraBay.app** to Applications. The build is ad-hoc signed and has no Apple notarization. Review [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445) if macOS asks you to verify the developer. You can also build from source below.
-3. Enter the base URL of your own Navidrome server, username and password. Include the full path if your server sits behind a reverse proxy. Use HTTPS whenever possible.
+| Platform | Download | How to start |
+| --- | --- | --- |
+| macOS 14+ | [Universal ZIP](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-macOS-universal.zip) | Move **LyraBay.app** to Applications. Supports Apple silicon and Intel. |
+| Windows x64 | [Portable ZIP](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-Windows-x64.zip) | Extract the whole folder and open **LyraBay.exe**. |
+| Linux x64 | [Portable tar.gz](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-Linux-x64.tar.gz) | Extract and run `./LyraBay/lyrabay` on a desktop with Chromium sandbox support. |
+| Android 8+ | [Signed APK](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-Android.apk) | Install the APK and keep Android System WebView current. |
+| iPhone and iPad, iOS 17+ | [Xcode project with built UI](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-iOS-Source.zip) | [Select a signing team and run](ios/README.md). The [unsigned IPA](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-iOS-unsigned.ipa) requires provisioning and an Apple signature before installation. |
+| Browser | [Play now](https://nighty35628.github.io/LyraBay/) · [Self-host](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-Web.zip) | Use an HTTPS server that allows CORS from the player origin. In Safari, use **Share → Add to Home Screen**. |
 
-To check a downloaded archive, put its matching `.sha256` file in the same directory and run `shasum -a 256 -c LyraBay-1.0.0-macOS-universal.zip.sha256`.
+The Mac build uses an ad-hoc signature and has no Apple notarization. The Windows build is unsigned. Check the matching SHA-256 file on [Releases](https://github.com/nighty35628/LyraBay/releases/latest) before opening a download. See [Apple’s guidance on downloaded apps](https://support.apple.com/en-us/102445). Version 2 uses its own Mac Keychain entry and listening history. Rename one copy if keeping both Mac versions.
 
-## Listen
+Enter your Navidrome base URL, username and password. Include the path prefix if your server is behind a reverse proxy. Use the final URL directly. An HTTPS page cannot connect to an HTTP server. Native clients accept explicit HTTP URLs, which send data over an unencrypted connection.
 
-- **Search and browse.** Find tracks, albums and artists. Sort albums by recency, play frequency, name or artist. Star favorites, browse your playlists, create a playlist and add songs from their context menu.
-- **Start a mix here.** Choose this action on a song. LyraBay plays it first, then orders a random sample from your library, spacing out artists and favoring songs outside your recent history. This runs on the Mac.
-- **Shape the queue.** Insert songs next, append, move or remove them. Shuffle keeps the current track. Turn shuffle off to return to the original order. Queue entries retain their own identity even when songs repeat.
-- **Pick up where you stopped.** The player restores the queue and position paused. Control playback with media keys, the menu bar or the AirPlay picker.
-- **Follow lyrics.** Click the cover for Now Playing. Click a timed lyric to seek. The player also displays plain lyrics if supplied by the server.
-- **Listen in original quality.** The player requests original MP3, AAC/M4A, FLAC and other supported files. For Ogg, Opus or playback failures it requests MP3 from Navidrome. This requires server-side transcoding. Settings also offers an MP3 preference for new tracks.
+<p align="center">
+  <img src="docs/home-android.jpg" width="30%" alt="Library on a phone">
+  <img src="docs/player-android.jpg" width="30%" alt="Full cover and playback controls">
+  <img src="docs/switch-android.jpg" width="30%" alt="The palette changes with the next track">
+</p>
 
-![Now Playing with synchronized lyrics](docs/player.jpg)
+## Explore and listen
 
-The screenshots use fictional artists, original artwork and sample lyrics. The app ships without an account, server or music.
+- Browse albums, artists, songs and playlists. Search the full library, star favorites, create playlists and add songs.
+- Start a mix from a song. A local ranking step spaces out artists and favors tracks outside recent listening history.
+- Play next, append, move or remove queue entries. Duplicate songs keep separate positions. Shuffle keeps the current track, and turning it off restores the original order.
+- Show lyrics, the queue or just the record sleeve. Plain lyrics work when timed lines are unavailable. Turn off animations in Settings or use the system’s Reduce Motion preference.
+- Resume the saved queue and position paused. Choose MP3 for limited bandwidth or unsupported codecs. MP3 fallback requires transcoding on Navidrome.
+- Use the Mac menu bar and AirPlay controls, Apple system media controls or Android’s playback notification. The web player follows the browser’s background playback rules.
 
-## Keyboard shortcuts
+![Album discovery with a sleeve and vinyl record, recently added albums and the playback bar](docs/home.jpg)
+
+The previews use the real interface with a fictional library, original artwork and sample lyrics. See the [album view](docs/album.jpg) and [mobile lyrics](docs/lyrics-android.jpg). No server, account or music is included.
+
+### Desktop controls
 
 | Action | Shortcut |
 | --- | --- |
-| Play or pause | Space or ⌘P |
-| Skip back or forward five seconds | ← / → |
-| Previous or next song | ⌘← / ⌘→ |
-| Search or refresh | ⌘F / ⌘R |
-| Show queue or lyrics | ⌘J / ⌘Y |
-| Toggle Now Playing | ⌘L |
-| Toggle favorite | ⌘D |
-| Shuffle or cycle repeat | ⇧⌘S / ⇧⌘R |
-| Back or forward | ⌘[ / ⌘] |
-| Settings | ⌘, |
+| Play or pause · seek five seconds | Space · ← or → |
+| Previous or next song | ⌘← or ⌘→ |
+| Now Playing · lyrics · queue | ⌘L · ⌘Y · ⌘J |
+| Search · favorite · settings | ⌘F · ⌘D · ⌘, |
+| Shuffle · repeat | ⇧⌘S · ⇧⌘R |
+
+Use Ctrl in place of ⌘ on Windows and Linux. Your browser may reserve some shortcuts.
 
 ## Privacy and storage
 
-- The connection, including the server address, lives in macOS Keychain. LyraBay uses a fresh random salt and the token calculation defined by the [Navidrome Subsonic API](https://www.navidrome.org/docs/developers/subsonic-api/). Requests contain the username and authentication token. Explicit `http://` URLs are supported, but the connection is unencrypted. Use a trusted HTTPS endpoint, and avoid sharing request URLs or logs.
-- The queue, playback position and up to 100 recent tracks are stored in the user’s `~/Library/Application Support/LyraBay/` folder per server and username. The app keeps its artwork cache in memory. **Forget server** removes the active connection and its local playback state.
-- Playback reporting is off by default. If enabled, LyraBay reports Now Playing and submits one play after half the track or four minutes of playback, whichever comes first. Stars and playlist actions update your server when you request them.
-- No analytics or external recommendation service. Artwork and lyrics come from your configured server.
+Connections go directly to the server you choose. [Navidrome’s Subsonic API](https://www.navidrome.org/docs/developers/subsonic-api/) authenticates requests with the username, a fresh salt and a password-derived token. Use HTTPS. Keep request URLs and server logs private.
 
-## Build and test
+- Apple clients store the connection in Keychain. Android encrypts it with an Android Keystore key. The Electron client uses [safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage) and falls back to the active session when protected storage is unavailable.
+- Web credentials live in memory until you reload or close the page. The service worker caches only the static app files. Listening history, preferences and the queue can persist on the device. Use **Forget server** to remove the current connection and playback state.
+- Playback reporting is opt-in. Favorites and playlist edits update your server. LyraBay has no analytics or external recommendation service.
 
-On macOS with a Swift 6 toolchain and a macOS SDK, use Xcode or the Command Line Tools.
+## Build from source
+
+Use Node.js 22.15 or later. Dependency versions are locked. You can set `ELECTRON_SKIP_BINARY_DOWNLOAD=1` for builds that do not run Electron.
 
 ```sh
 git clone https://github.com/nighty35628/LyraBay.git
 cd LyraBay
-swift run LyraChecks
-./scripts/build.sh
-open dist/LyraBay.app
+npm ci
+npm run typecheck
+npm test
+npm run build
 ```
 
-`./scripts/build.sh --universal` builds both architectures. `./scripts/release.sh` runs the offline suite, bundles the universal app, signs it locally and produces a ZIP and checksum in `dist/`. It does not publish anything.
+| Target | Command |
+| --- | --- |
+| Web | `npm run dev` for a loopback preview, or `npm run pack:web` to distribute the static site. |
+| macOS | With Swift 6 and the macOS SDK, use `swift run LyraChecks` and `./scripts/build.sh`. Use `./scripts/release.sh` for a locally signed universal archive. |
+| iOS | With Xcode and an iOS SDK, open `ios/LyraBay.xcodeproj` or run `./scripts/build-ios.sh` after the web build. `npm run pack:ios-source` bundles the ready-to-open project. |
+| Windows and Linux | `npm run desktop` for development. `npm run pack:desktop` packages both x64 builds on macOS or Linux with zip and tar installed. |
+| Android | With JDK 17+ and Android SDK 35, run `cd android && ./gradlew :app:assembleDebug`. Release signing keys stay outside this repository. |
 
-`Sources/HarborKit` holds API, queue, mix and lyric logic. `Sources/LyraBay` contains the SwiftUI views, playback, system media commands and storage. The portable test runner uses in-memory fixtures and works with Command Line Tools alone. For an optional read-only server check, `swift run LyraChecks --live` reads three lines from standard input in order — base URL, username, password. Pipe from a trusted local source and keep credentials out of shell history. The installed executable also accepts `--check-connection` to test its saved login. Avoid pasting private server details when reporting issues.
+Install the Playwright browsers with `npx playwright install chromium webkit`, then run `npm run test:ui` and `npm run test:desktop`. The [build workflow](.github/workflows/build.yml) shows the simulator and emulator tests. These use a loopback fixture with silent audio. Do not put a real server or credentials in tests or issue reports.
 
-## Design references
+### Project layout
 
-[Supersonic](https://github.com/supersonic-app/supersonic) informed the desktop transport and queue controls, [Feishin](https://github.com/jeffvli/feishin) the library and search experience, and [Amperfy](https://github.com/BLeeEZ/amperfy) the timed lyric interactions. The implementation and icon are original. See the [OpenSubsonic reference](https://opensubsonic.github.io/docs/) for the wire protocol.
+`app/src` contains the React and TypeScript interface, queue and browser audio engine. `Sources/HarborKit` and `Sources/LyraBay` implement the Apple protocol client, AVPlayer and system integration. `ios` hosts the iPhone and iPad app. `android` contains the media service and player. `desktop` handles the sandboxed Windows and Linux clients.
+
+### Credits
+
+[Supersonic](https://github.com/supersonic-app/supersonic) informed the desktop queue controls, [Feishin](https://github.com/jeffvli/feishin) the library and search interactions, and [Amperfy](https://github.com/BLeeEZ/amperfy) the timed lyrics. See the [OpenSubsonic reference](https://opensubsonic.github.io/docs/) for protocol details. The interface uses Manrope and Lucide. Third-party notices ship in `licenses.txt`.
 
 [MIT License](LICENSE)
