@@ -23,7 +23,7 @@ async function run(
   });
   const page = await ctx.newPage();
   page.setDefaultTimeout(8500);
-  page.on("pageerror", (e) => logs.push(e.message));
+  page.on("pageerror", (e) => logs.push(width + " " + e.message.split("?")[0]));
   page.on("request", (r) => {
     if (/^https?:/.test(r.url()) && !r.url().startsWith(url)) logs.push("Unexpected external request");
   });
@@ -143,6 +143,7 @@ async function run(
     }
     const storage = await page.evaluate(() => JSON.stringify(localStorage));
     assert(!storage.includes("sample") && !storage.includes(url));
+    await page.waitForLoadState("networkidle");
     await page.reload();
     await page.waitForSelector("form [name=password]");
     console.log("PASS stream, artwork, lyrics, queue, navigation, session privacy", width, height);

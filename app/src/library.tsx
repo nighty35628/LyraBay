@@ -107,7 +107,11 @@ function Spotlight({
           <span className="wave">
             <AudioLines size={17} />
           </span>
-          {now ? t("Now playing", "正在播放") : t("In the spotlight", "专辑推荐")}
+          {now
+            ? t("Now playing", "正在播放")
+            : a.songCount === 1
+              ? t("Featured single", "单曲推荐")
+              : t("In the spotlight", "专辑推荐")}
         </div>
         <div key={a.id} className="record-title">
           <h1 className={length > 21 ? "long" : length > 11 ? "medium" : ""}>
@@ -131,6 +135,14 @@ function Spotlight({
             {playing ? t("Pause", "暂停") : t("Play", "播放")}
           </button>
           <HeartButton target={{ kind: "albumId", value: a }} className="soft" />
+          {a.songCount === 1 && (
+            <Icon
+              className="soft"
+              glyph={Radio}
+              label={t("Start radio with this song", "从这首开启电台")}
+              onClick={() => startAlbum(a, true)}
+            />
+          )}
         </div>
       </div>
       <button

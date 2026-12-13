@@ -147,12 +147,14 @@ function Sidebar({ route }: { route: Route }) {
     return (
       <button
         className="nav-item"
+        aria-label={title(k, t)}
+        title={title(k, t)}
         aria-current={active ? "page" : undefined}
         key={k}
         onClick={() => navigate({ kind: k })}
       >
         <Glyph size={19} />
-        <span>{title(k, t)}</span>
+        <span>{k === "playlists" ? t("All playlists", "全部歌单") : title(k, t)}</span>
       </button>
     );
   };
@@ -181,6 +183,8 @@ function Sidebar({ route }: { route: Route }) {
           <button
             key={value.id}
             className="nav-item playlist-link"
+            aria-label={value.name}
+            title={value.name}
             aria-current={route.kind === "playlist" && route.value.id === value.id ? "page" : undefined}
             onClick={() => navigate({ kind: "playlist", value })}
           >
@@ -439,10 +443,11 @@ function Shell({
       pending.current.delete(key);
     }
   }
-  async function startAlbum(album: Album) {
+  async function startAlbum(album: Album, radio = false) {
     try {
       const songs = (await request("getAlbum", { id: album.id })).album?.song || [];
       if (!songs.length) toast(t("This album is empty.", "专辑里还没有歌曲。"));
+      else if (radio) await mix(songs[0]);
       else command({ kind: "play", songs });
     } catch (e) {
       error(e);

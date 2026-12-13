@@ -54,7 +54,7 @@ export interface UI {
   error: (e: unknown) => void;
   refresh: () => void;
   mix: (song?: Song) => void;
-  startAlbum: (a: Album) => void;
+  startAlbum: (a: Album, radio?: boolean) => void;
   favorite: (target: Favorite) => void;
   marked: (target: Favorite) => boolean;
   lists: Playlist[];

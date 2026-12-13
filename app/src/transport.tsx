@@ -38,9 +38,11 @@ import { Atmosphere, ChangingArt, Cover, tintStyle, usePalette } from "./art";
 import { type Tab, Bars, Busy, Empty, HeartButton, Icon, PlayToggle, reduceMotion, useUI } from "./ui";
 
 export function useNarrow() {
-  const [narrow, set] = useState(() => matchMedia("(max-width: 760px)").matches);
+  const [narrow, set] = useState(
+    () => matchMedia("(max-width: 760px), (max-height: 510px) and (pointer: coarse)").matches,
+  );
   useEffect(() => {
-    const q = matchMedia("(max-width: 760px)");
+    const q = matchMedia("(max-width: 760px), (max-height: 510px) and (pointer: coarse)");
     const listen = () => set(q.matches);
     q.addEventListener("change", listen);
     return () => q.removeEventListener("change", listen);
@@ -61,9 +63,9 @@ function Progress({ large = false }: { large?: boolean }) {
     command({ kind: "seek", value });
     scrub(null);
   };
-  const finish = () => {
-    dragging.current = false;
-    if (preview !== null) seek(preview);
+  const offset = (event: ReactPointerEvent<HTMLInputElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return duration * Math.max(0, Math.min(1, (event.clientX - box.left) / box.width));
   };
   return (
     <div
@@ -81,15 +83,30 @@ function Progress({ large = false }: { large?: boolean }) {
         value={when}
         aria-valuetext={time(when) + " / " + time(duration)}
         onPointerDown={(e) => {
+          if (e.button !== 0 || !e.isPrimary) return;
+          e.preventDefault();
           dragging.current = true;
           e.currentTarget.setPointerCapture(e.pointerId);
+          scrub(offset(e));
         }}
-        onPointerUp={finish}
+        onPointerMove={(e) => {
+          if (dragging.current && e.isPrimary) scrub(offset(e));
+        }}
+        onPointerUp={(e) => {
+          if (!dragging.current || !e.isPrimary) return;
+          dragging.current = false;
+          seek(offset(e));
+        }}
         onPointerCancel={() => {
           dragging.current = false;
           scrub(null);
         }}
-        onBlur={finish}
+        onBlur={() => {
+          if (dragging.current) {
+            dragging.current = false;
+            scrub(null);
+          }
+        }}
         onChange={(e) => {
           const s = Number(e.target.value);
           if (dragging.current) scrub(s);
