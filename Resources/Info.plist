@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>LyraBay</string>
+    <key>CFBundleDisplayName</key><string>LyraBay</string>
+    <key>CFBundleExecutable</key><string>LyraBay</string>
+    <key>CFBundleIdentifier</key><string>io.github.lyrabay.LyraBay</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string></array>
+    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleIconFile</key><string>LyraBay.icns</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSHumanReadableCopyright</key><string>Copyright © 2026 LyraBay contributors. MIT License.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>LyraBay connects to the music server you choose, including servers on your local network.</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <!-- Users may explicitly choose an HTTP-only self-hosted server. -->
+        <key>NSAllowsArbitraryLoads</key><true/>
+    </dict>
+</dict>
+</plist>
