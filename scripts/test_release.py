@@ -1,4 +1,5 @@
 """Exercise release gates without contacting GitHub or loading signing material."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from check_certificate import verify_certificates
 import publish
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +80,16 @@ class ReleaseTests(unittest.TestCase):
         package.unlink()
         with self.assertRaises(ValueError):
             publish.verify_files(self.dist, "2.4.1")
+
+    def test_certificate_pin_uses_bytes_not_sdk_labels(self):
+        expected = hashlib.sha256(b"fixture").hexdigest()
+        pem = b"-----BEGIN CERTIFICATE-----\r\nZml4dHVyZQ==\r\n-----END CERTIFICATE-----\n"
+        for label in (b"Signer #1", b"Signer (minSdkVersion=28, maxSdkVersion=35)"):
+            verify_certificates(label + b" certificate\n" + pem, expected)
+        for report in (b"", b"Signer #1 certificate SHA-256 digest: " + expected.encode(),
+                       pem + pem.replace(b"Zml4", b"Qml4"), pem[:-14]):
+            with self.assertRaises(ValueError):
+                verify_certificates(report, expected)
 
     def test_moved_tag(self):
         with patch.object(publish, "api", return_value={"sha": "wrong"}):

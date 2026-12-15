@@ -19,9 +19,9 @@ output="LyraBay-$RELEASE_VERSION-Android.apk"
     --out "$work/$output" "$work/aligned.apk"
 unset ANDROID_KEYSTORE_PASSWORD
 "$tools/zipalign" -c 4 "$work/$output"
-"$tools/apksigner" verify --print-certs "$work/$output" > "$work/certs"
-cert="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$work/certs")"
-test "$cert" = "$ANDROID_CERT_SHA256" || { echo "Unexpected Android signing certificate" >&2; exit 1; }
+# The human-readable signer label varies between SDKs. Compare the DER bytes instead.
+"$tools/apksigner" verify --print-certs-pem "$work/$output" > "$work/certs"
+python3 -B scripts/check_certificate.py "$work/certs"
 "$tools/aapt2" dump badging "$work/$output" > "$work/package"
 grep -Fq "package: name='io.github.lyrabay.android' versionCode='$BUILD_NUMBER' versionName='$RELEASE_VERSION'" "$work/package"
 mv "$work/$output" "dist/$output"
