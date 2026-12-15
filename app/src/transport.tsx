@@ -28,13 +28,16 @@ import {
   Volume2,
   VolumeX,
   X,
-  AudioLines,
   Radio,
 } from "lucide-react";
-import { apple, iOS, fetchLyrics, invoke } from "./api";
-import { type Lyric, type Entry, artist, info, lineAt, lineTime, time } from "./types";
+import { looks, styleVars, startTab } from "./looks";
+import { Platter, Backdrop, Meter } from "./visuals";
+import { SleepBadge } from "./extras";
+import { useText, Verses, Caption } from "./verses";
+import { apple, iOS, invoke } from "./api";
+import { type Entry, artist, info, time } from "./types";
 import { command, current, useElapsed, usePlayer } from "./player";
-import { Atmosphere, ChangingArt, Cover, tintStyle, usePalette } from "./art";
+import { ChangingArt, Cover, tintStyle, usePalette } from "./art";
 import { type Tab, Bars, Busy, Empty, HeartButton, Icon, PlayToggle, reduceMotion, useUI } from "./ui";
 
 export function useNarrow() {
@@ -218,7 +221,9 @@ function RoutePicker() {
       label="AirPlay"
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
-        void invoke({ action: "airplay", x: r.x, y: r.y, width: r.width, height: r.height }).catch(error);
+        void invoke({ action: "airplay", x: r.x, y: r.y, width: r.width, height: r.height }).catch(
+          error,
+        );
       }}
     />
   ) : null;
@@ -298,99 +303,6 @@ export function Dock({ hidden }: { hidden: boolean }) {
       </div>
       <SmallProgress />
     </footer>
-  );
-}
-function Lyrics({ lyrics }: { lyrics: Lyric[] }) {
-  const { t } = useUI();
-  const [lang, select] = useState(0);
-  const el = useRef<HTMLDivElement>(null);
-  const manual = useRef(0);
-  const [follow, setFollow] = useState(true);
-  const elapsed = useElapsed();
-  const lyric = lyrics[lang] || lyrics[0];
-  const index = lineAt(lyric, elapsed);
-  const scrollToLine = () => {
-    const box = el.current;
-    const line = box?.querySelector<HTMLElement>("[aria-current=true]");
-    if (box && line)
-      box.scrollTo({
-        top: line.offsetTop + (line.offsetHeight - box.clientHeight) * 0.5,
-        behavior: reduceMotion() ? "auto" : "smooth",
-      });
-  };
-  useEffect(() => {
-    if (follow) scrollToLine();
-  }, [follow, index, lyric]);
-  useEffect(() => {
-    const resize = () => {
-      if (follow) scrollToLine();
-    };
-    window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-  }, [follow]);
-  useEffect(() => () => clearTimeout(manual.current), []);
-  function hold() {
-    if (index < 0) return;
-    setFollow(false);
-    clearTimeout(manual.current);
-    manual.current = window.setTimeout(() => setFollow(true), 4500);
-  }
-  if (!lyric) return <Empty icon={Mic2}>{t("No lyrics for this track", "这首歌暂时没有歌词")}</Empty>;
-  return (
-    <div className="lyrics">
-      {lyrics.length > 1 && (
-        <select
-          value={lang}
-          aria-label={t("Lyrics language", "歌词语言")}
-          onChange={(e) => {
-            select(Number(e.target.value));
-            setFollow(true);
-          }}
-        >
-          {lyrics.map((l, i) => (
-            <option key={i} value={i}>
-              {l.lang || t("Version ", "版本 ") + (i + 1)}
-            </option>
-          ))}
-        </select>
-      )}
-      <div
-        ref={el}
-        className={"verses" + (index < 0 ? " plain" : "")}
-        tabIndex={0}
-        onWheel={hold}
-        onTouchMove={hold}
-        onKeyDown={(e) => {
-          if (["ArrowUp", "ArrowDown", "PageDown", "PageUp"].includes(e.key)) hold();
-        }}
-      >
-        {lyric.line.map((l, i) => {
-          const at = lineTime(lyric, i);
-          const label = l.value.trim() || "♪";
-          return at == null ? (
-            <p key={i}>{label}</p>
-          ) : (
-            <button
-              key={i}
-              title={time(at)}
-              aria-current={index === i}
-              onClick={() => {
-                command({ kind: "seek", value: at });
-                setFollow(true);
-              }}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-      {!follow && (
-        <button className="soft resync" onClick={() => setFollow(true)}>
-          <AudioLines size={16} />
-          {t("Follow", "跟随歌词")}
-        </button>
-      )}
-    </div>
   );
 }
 function QueuePanel() {
@@ -505,14 +417,44 @@ export function Stage({
   const p = usePlayer();
   const song = current(p);
   const tint = usePalette(song?.coverArt);
-  const [lyric, setLyric] = useState<{ id: string; items: Lyric[]; error?: boolean }>();
-  const [retry, setRetry] = useState(0);
+  const look = looks.use();
+  const visibleTab = tab === "lyrics" || (look.caption && tab === "cover");
+  const text = useText(song, visibleTab);
+  const [sleeping, dim] = useState(false);
+  const lastLayout = useRef(look.layout);
+  const holdTimer = useRef(0);
+  const auto = look.controls === "auto" && p.phase === "playing" && tab !== "queue";
+  const wake = () => {
+    clearTimeout(holdTimer.current);
+    dim(false);
+    if (auto) holdTimer.current = window.setTimeout(() => dim(true), 4200);
+  };
+  useEffect(() => {
+    wake();
+    return () => clearTimeout(holdTimer.current);
+  }, [auto, tab, look.controls]);
+  useEffect(() => {
+    if (lastLayout.current !== look.layout) {
+      lastLayout.current = look.layout;
+      if (tab !== "queue") select(startTab(look.layout, narrow));
+    }
+  }, [look.layout, narrow, select, tab]);
   const focus = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const previous = useRef(p.currentID);
   const gesture = useRef<{ x: number; y: number; at: number; active: boolean } | null>(null);
   const playing = p.phase === "playing";
   const canShow = tab !== "cover";
+  const hiddenArt = tab === "lyrics" && (look.cover === "hidden" || look.layout === "lyrics");
+  const ring =
+    look.meter === "ring" &&
+    song &&
+    !hiddenArt &&
+    (!narrow || !canShow) &&
+    ["round", "vinyl"].includes(look.cover);
+  const bottom = look.meter === "bottom" || (look.meter === "ring" && !ring);
+  const top = look.meter === "top";
+  const shellLook = bottom ? { ...look, meter: "bottom" as const } : look;
   const calculated = useMemo(() => {
     const a = p.items.findIndex((x) => x.id === previous.current),
       b = p.items.findIndex((x) => x.id === p.currentID);
@@ -521,21 +463,6 @@ export function Stage({
   useEffect(() => {
     previous.current = p.currentID;
   }, [p.currentID]);
-  useEffect(() => {
-    if (!song || tab !== "lyrics" || lyric?.id === song.id) return;
-    let active = true;
-    fetchLyrics(song).then(
-      (items) => {
-        if (active) setLyric({ id: song.id, items });
-      },
-      () => {
-        if (active) setLyric({ id: song.id, items: [], error: true });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [song?.id, tab, retry]);
   useEffect(() => {
     focus.current?.querySelector("button")?.focus({ preventScroll: true });
   }, []);
@@ -606,22 +533,45 @@ export function Stage({
     <div
       className={"stage " + (canShow ? "with-panel " : "solo ") + "tab-" + tab}
       ref={stage}
-      style={tintStyle(tint)}
+      style={{ ...tintStyle(tint), ...styleVars(look) } as CSSProperties}
+      data-layout={look.layout}
+      data-controls={look.controls}
+      data-dim={sleeping && auto}
+      data-backdrop={look.backdrop}
+      data-change={look.change}
+      data-hide-art={hiddenArt}
+      data-meter={shellLook.meter}
+      onKeyDownCapture={wake}
+      onFocusCapture={wake}
+
       role="region"
       aria-label={label}
-      onPointerDown={touch}
-      onPointerMove={move}
+      onPointerDown={(e) => {
+        wake();
+        touch(e);
+      }}
+      onPointerMove={(e) => {
+        wake();
+        move(e);
+      }}
       onPointerCancel={release}
       onPointerUp={release}
     >
-      <Atmosphere tint={tint} active={playing} />
+      <Backdrop look={look} tint={tint} art={song?.coverArt} active={playing} />
       <header className="stage-head" ref={focus}>
         <Icon glyph={ChevronDown} size={25} label={t("Collapse player", "收起播放页")} onClick={close} />
         <span className="overline">
-          {playing && <Bars />}
-          {label}
+          {p.sleep ? (
+            <SleepBadge />
+          ) : (
+            <>
+              {playing && look.meter === "off" && <Bars />}
+              {label}
+            </>
+          )}
         </span>
         <div className="right-keys">
+          {top && <Meter active={playing} look={look} />}
           <RoutePicker />
           {song && (
             <Icon
@@ -636,14 +586,17 @@ export function Stage({
         <div className="stage-left">
           {song ? (
             <div className="sleeve-wrap">
+              {ring && <Meter active={playing} look={look} />}
               <div className="main-art shared-art">
-                <ChangingArt
-                  name={song.title}
-                  id={song.coverArt}
-                  songKey={p.currentID!}
-                  playing={playing}
-                  direction={calculated}
-                />
+                <Platter look={look} playing={playing}>
+                  <ChangingArt
+                    name={song.title}
+                    id={song.coverArt}
+                    songKey={song.coverArt || p.currentID!}
+                    playing={playing}
+                    direction={calculated}
+                  />
+                </Platter>
               </div>
             </div>
           ) : (
@@ -653,6 +606,9 @@ export function Stage({
             </button>
           )}
           <div className="stage-info">
+            {tab === "cover" && look.caption && <Caption text={text} />}
+            {bottom && <Meter active={playing} look={shellLook} />}
+
             {song && (
               <div className="now-title" key={p.currentID}>
                 <div className="meta">
@@ -698,24 +654,22 @@ export function Stage({
                 <QueuePanel />
               ) : !song ? (
                 <Empty>{t("Choose a track first.", "先播放一首歌曲。")}</Empty>
-              ) : lyric?.id !== song.id ? (
+              ) : !text.list ? (
                 <Busy />
-              ) : lyric.error ? (
-                <Empty
-                  icon={Mic2}
-                  action={() => {
-                    setLyric(undefined);
-                    setRetry((x) => x + 1);
-                  }}
-                >
+              ) : text.error ? (
+                <Empty icon={Mic2} action={text.retry}>
                   {t("Lyrics unavailable.", "未能载入歌词。")}
                 </Empty>
-              ) : !lyric.items.length ? (
-                <Empty icon={Mic2} action={() => select("queue")} button={t("View queue", "查看播放队列")}>
+              ) : !text.result ? (
+                <Empty
+                  icon={Mic2}
+                  action={() => select("queue")}
+                  button={t("View queue", "查看播放队列")}
+                >
                   {t("No lyrics for this track", "这首歌暂时没有歌词")}
                 </Empty>
               ) : (
-                <Lyrics lyrics={lyric.items} key={song.id} />
+                <Verses text={text} key={song.id} />
               )}
             </div>
           </section>

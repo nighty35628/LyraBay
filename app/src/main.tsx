@@ -58,7 +58,11 @@ import {
   reduceMotion,
   useUI,
 } from "./ui";
+import { looks, startTab } from "./looks";
+import { forgetLyrics } from "./verses";
+import { Windows, hideWindows, overlayEvent } from "./extras";
 import "./style.css";
+import "./style-player.css";
 
 const host = mac ? "mac" : apple ? "ios" : android ? "android" : desktop ? "desktop" : "web";
 document.documentElement.dataset.host = host;
@@ -121,7 +125,12 @@ function App() {
     );
   if (!profile)
     return (
-      <Login t={t} changeLanguage={prefs.changeLanguage} initialError={initialError} ready={setProfile} />
+      <Login
+        t={t}
+        changeLanguage={prefs.changeLanguage}
+        initialError={initialError}
+        ready={setProfile}
+      />
     );
   return (
     <Shell
@@ -258,7 +267,10 @@ function Shell({
   const [sheet, dialog] = useState<DialogState | null>(null);
   const [message, notify] = useState("");
   const timer = useRef(0);
-  const [history, setHistory] = useState<{ places: Place[]; index: number }>({ places: [first], index: 0 });
+  const [history, setHistory] = useState<{ places: Place[]; index: number }>({
+    places: [first],
+    index: 0,
+  });
   const scroller = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -293,7 +305,7 @@ function Shell({
     }
     document.startViewTransition(() => flushSync(apply));
   };
-  const open = (target?: Tab) => transition(true, target || (narrow ? "cover" : "lyrics"));
+  const open = (target?: Tab) => transition(true, target || startTab(looks.get().layout, narrow));
   const close = () => {
     transition(false);
   };
@@ -456,6 +468,8 @@ function Shell({
   async function forget() {
     try {
       await logout();
+      hideWindows();
+      forgetLyrics(profile.identity);
       stopPlayer(true);
       clearImages();
       exit();
@@ -490,7 +504,12 @@ function Shell({
     },
   };
   useEffect(() => {
-    window.lyraAction = (key) => actions[key]?.();
+    window.lyraAction = (key) => {
+      overlayEvent(key);
+      actions[key]?.();
+    };
+    const relay = (event: Event) => window.lyraAction?.((event as CustomEvent<string>).detail);
+    if (desktop) window.addEventListener("lyrabay-action", relay);
     function shortcuts(event: KeyboardEvent) {
       if (event.isComposing || sheet) return;
       const el = event.target as HTMLElement;
@@ -532,6 +551,7 @@ function Shell({
     }
     window.addEventListener("keydown", shortcuts);
     return () => {
+      window.removeEventListener("lyrabay-action", relay);
       delete window.lyraAction;
       window.removeEventListener("keydown", shortcuts);
     };
@@ -657,6 +677,7 @@ function Shell({
           <Dock hidden={stage} />
           <MobileTabs route={route} search={focusSearch} />
         </div>
+        {(mac || desktop) && <Windows />}
         {stage && <Stage tab={tab} select={select} close={close} narrow={narrow} />}
         {sheet && <Sheet key={sheet.kind} data={sheet} prefs={prefs} forget={forget} />}
         {message && (

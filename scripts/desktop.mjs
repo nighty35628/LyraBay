@@ -7,7 +7,8 @@ export const manifest = JSON.parse(await readFile("package.json", "utf8"));
 export async function bundle() {
   await mkdir(appPath, { recursive: true });
   await cp("out/web", appPath + "/web", { recursive: true });
-  await cp("desktop/preload.cjs", appPath + "/preload.cjs");
+  for (const file of ["preload.cjs", "float.cjs", "float.html"])
+    await cp("desktop/" + file, appPath + "/" + file);
   await build({
     entryPoints: ["desktop/main.ts"],
     outfile: appPath + "/main.cjs",

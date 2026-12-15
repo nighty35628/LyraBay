@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none';form-action 'none'"
+    />
+    <title>LyraBay</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: white;
+        font: 14px system-ui;
+        user-select: none;
+        -webkit-app-region: drag;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        height: 100vh;
+        border-radius: 18px;
+      }
+      main {
+        flex: 1;
+        min-width: 0;
+      }
+      strong,
+      small {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      small {
+        color: #ffdcbe;
+        margin-top: 4px;
+        font-size: 0.86em;
+      }
+      button {
+        font: 17px system-ui;
+        color: inherit;
+        border: none;
+        background: none;
+        border-radius: 50%;
+        width: 32px;
+        height: 32px;
+        -webkit-app-region: no-drag;
+      }
+      button:hover {
+        background: #ffffff22;
+      }
+      #toggle {
+        background: white;
+        color: #231921;
+        font-size: 14px;
+      }
+      nav {
+        display: flex;
+        gap: 3px;
+      }
+      .mini {
+        background: linear-gradient(125deg, #51323e, #211c26);
+      }
+      .mini #lock,
+      .lyrics .control {
+        display: none;
+      }
+      .lyrics {
+        background: #00000001;
+        text-align: center;
+        font-weight: 600;
+        text-shadow:
+          0 2px 5px #000,
+          0 0 3px #000;
+        font-size: 24px;
+        padding: 8px 72px;
+      }
+      .lyrics:hover {
+        background: #15141ac4;
+      }
+      .lyrics small {
+        font-size: 16px;
+      }
+      .lyrics nav {
+        position: absolute;
+        right: 6px;
+        top: 8px;
+        opacity: 0;
+      }
+      .lyrics:hover nav,
+      .lyrics nav:focus-within {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main><strong></strong><small></small></main>
+    <nav>
+      <button class="control" id="previous">◀</button><button class="control" id="toggle">▶</button
+      ><button class="control" id="next">▶</button> <button id="lock">◇</button
+      ><button id="close">×</button>
+    </nav>
+  </body>
+</html>

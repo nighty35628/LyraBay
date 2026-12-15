@@ -60,6 +60,30 @@ struct AppleSmoke {
             try await wait("Cover expands into listening view") {
                 await check("document.querySelector('.stage .main-art img')?.naturalWidth > 0")
             }
+            if CommandLine.arguments.contains("--styles") {
+                try await wait("AVPlayer sample window") {
+                    player.spectrum()?.pcm.count == 2048
+                }
+                _ = try await bridge.handle([
+                    "action": "windows", "mini": true, "lyrics": true, "main": "Example", "sub": "LyraBay",
+                ])
+                try await wait("Floating panels") {
+                    NSApp.windows.filter { $0.title.hasPrefix("LyraBay ") && $0.isVisible }.count == 2
+                }
+                _ = try await bridge.handle(["action": "windows", "mini": false, "lyrics": false])
+                player.setSleep(-1)
+                let initialID = player.queue.currentID
+                player.next(automatic: true)
+                guard player.queue.currentID == initialID, player.sleep == 0, !player.active else {
+                    throw ServiceError.unexpectedReply
+                }
+                player.resume()
+                try await wait("Resume after end-of-track timer") { player.played }
+                player.setSleep(Date().timeIntervalSince1970 * 1000 + 400)
+                try await wait("Native sleep timer") { player.sleep == 0 && player.phase == .paused }
+                player.resume()
+                try await wait("Playback after timer") { player.played }
+            }
             bridge.send("queue")
             try await wait("Queue renders") { await check("!!document.querySelector('.queue-item')") }
             _ = await check("document.querySelector('.stage .play').click();true")

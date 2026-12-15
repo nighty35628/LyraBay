@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import MediaPlayer
+import MediaToolbox
 import Observation
 
 #if os(macOS)
@@ -30,11 +31,64 @@ final class Player {
     }
     var volume: Double = (UserDefaults.standard.object(forKey: "volume") as? Double) ?? 0.68 {
         didSet {
+            ramp?.cancel()
             av.volume = Float(volume)
             UserDefaults.standard.set(volume, forKey: "volume")
         }
     }
 
+    var fade = UserDefaults.standard.bool(forKey: "fade") {
+        didSet { UserDefaults.standard.set(fade, forKey: "fade") }
+    }
+    private(set) var sleep: Double = 0
+    @ObservationIgnored private var stopAt: UUID?
+    @ObservationIgnored private var alarm: Task<Void, Never>?
+    @ObservationIgnored private var ramp: Task<Void, Never>?
+    @ObservationIgnored private var samples: PlaybackSamples?
+    func setSleep(_ value: Double) {
+        alarm?.cancel()
+        sleep = value
+        stopAt = value == -1 ? queue.currentID : nil
+        guard value > 0 else { return }
+        let delay = max(0, min(86400, value / 1000 - Date().timeIntervalSince1970))
+        alarm = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            self?.setSleep(0)
+            self?.pause()
+        }
+    }
+    private func rampVolume(to target: Float, stop: Bool = false) {
+        ramp?.cancel()
+        let initial = av.volume
+        ramp = Task { [weak self] in
+            for step in 1...16 {
+                do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+                self?.av.volume = initial + (target - initial) * Float(step) / 16
+            }
+            if stop { self?.pause() }
+        }
+    }
+    func smoothPause() {
+        if fade && played { rampVolume(to: 0, stop: true) } else { pause() }
+    }
+    private func beginPlayback() {
+        av.volume = fade ? 0 : Float(volume)
+        av.play()
+        if fade { rampVolume(to: Float(volume)) }
+    }
+    func spectrum() -> PlaybackSamples.Packet? {
+        guard played, let item = av.currentItem else { return nil }
+        if samples == nil,
+            let track = item.tracks.compactMap({ $0.assetTrack }).first(where: { $0.mediaType == .audio })
+        {
+            let buffer = PlaybackSamples()
+            if let mix = buffer.mix(track: track) {
+                samples = buffer
+                item.audioMix = mix
+            }
+        }
+        return samples?.read()
+    }
     var song: Song? { queue.current }
     var active: Bool { phase == .playing || phase == .loading }
     var played: Bool { phase == .playing }
@@ -125,6 +179,7 @@ final class Player {
     }
 
     func reset(erase: Bool = false) {
+        setSleep(0)
         stopItem()
         if erase { file?.erase() } else { save(flush: true) }
         file = nil
@@ -181,6 +236,7 @@ final class Player {
         let resume = active
         queue.remove(id)
         if current {
+            if stopAt != nil { setSleep(0) }
             if resume && song != nil {
                 start()
                 return
@@ -219,11 +275,13 @@ final class Player {
         save()
     }
 
-    func toggle() { active ? pause() : resume() }
+    func toggle() { active ? smoothPause() : resume() }
 
     func pause() {
         guard active else { return }
+        ramp?.cancel()
         av.pause()
+        av.volume = Float(volume)
         ticker?.cancel()
         phase = .paused
         lastTick = nil
@@ -241,13 +299,15 @@ final class Player {
         } else {
             phase = .loading
             lastProgress = Date()
-            av.play()
+            beginPlayback()
             observeProgress()
         }
     }
 
     func next(automatic: Bool = false) {
-        if queue.advance(automatic: automatic) {
+        let stopping = automatic && (sleep == -1 || (sleep > 0 && sleep <= Date().timeIntervalSince1970 * 1000))
+        if stopping { setSleep(0) }
+        if !stopping && queue.advance(automatic: automatic) {
             start()
         } else if automatic {
             stopItem()
@@ -273,6 +333,8 @@ final class Player {
 
     private func stopItem() {
         generation = UUID()
+        samples = nil
+        ramp?.cancel()
         ticker?.cancel()
         if let didEnd { NotificationCenter.default.removeObserver(didEnd) }
         if let didFail { NotificationCenter.default.removeObserver(didFail) }
@@ -296,6 +358,7 @@ final class Player {
             controlsEnabled = true
         }
         stopItem()
+        if let stopAt, stopAt != queue.currentID { setSleep(0) }
         let token = generation
         transcoding = preferMP3 || retryMP3 || song.needsTranscoding
         // Live MP3 transcodes may have no byte ranges. Let Navidrome start them
@@ -337,7 +400,7 @@ final class Player {
             }
         }
         av.replaceCurrentItem(with: item)
-        if autoplay && pendingSeek == nil { av.play() }
+        if autoplay && pendingSeek == nil { beginPlayback() }
         lastProgress = Date()
         if autoplay { observeProgress() } else { publish() }
         save()
@@ -378,6 +441,11 @@ final class Player {
     }
 
     private func tick() {
+        if sleep > 0 && Date().timeIntervalSince1970 * 1000 >= sleep {
+            setSleep(0)
+            pause()
+            return
+        }
         guard let item = av.currentItem, let song else { return }
         if item.status == .failed || av.status == .failed || Date().timeIntervalSince(lastProgress) > 30 {
             fail()
@@ -455,7 +523,7 @@ final class Player {
             Task { @MainActor in
                 guard let self, self.seekVersion == version else { return }
                 self.seeking = false
-                if self.active { self.av.play() }
+                if self.active { if self.av.rate == 0 { self.beginPlayback() } else { self.av.play() } }
                 self.publish()
                 self.save()
             }
@@ -531,5 +599,100 @@ final class Player {
             Task { @MainActor in self?.seek(to: position) }
             return .success
         }
+    }
+}
+
+// Keep the audio callback bounded. A missed visualization frame never stalls AVPlayer.
+final class PlaybackSamples: @unchecked Sendable {
+    struct Packet: Encodable {
+        let rate: Double
+        let pcm: Data
+    }
+    private let lock = NSLock()
+    private var buffer = [Int16](repeating: 0, count: 1024)
+    private var cursor = 0
+    private var count = 0
+    private var last: TimeInterval = 0
+    private var requested: TimeInterval = 0
+    private var desc = AudioStreamBasicDescription()
+    func read() -> Packet? {
+        let now = ProcessInfo.processInfo.systemUptime
+        lock.lock()
+        defer { lock.unlock() }
+        requested = now
+        guard count == buffer.count, now - last < 0.7 else { return nil }
+        let bytes = buffer.withUnsafeBytes { raw in
+            var data = Data(raw[(cursor * 2)...])
+            data.append(contentsOf: raw[..<(cursor * 2)])
+            return data
+        }
+        return Packet(rate: desc.mSampleRate, pcm: bytes)
+    }
+    private func prepare(_ format: AudioStreamBasicDescription) {
+        lock.lock()
+        desc = format
+        cursor = 0
+        count = 0
+        lock.unlock()
+    }
+    private func collect(_ list: UnsafeMutablePointer<AudioBufferList>, frames: Int) {
+        guard frames > 0, lock.try() else { return }
+        defer { lock.unlock() }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - requested < 0.8, desc.mFormatID == kAudioFormatLinearPCM,
+            let input = UnsafeMutableAudioBufferListPointer(list).first, let data = input.mData
+        else { return }
+        let floating = desc.mFormatFlags & kAudioFormatFlagIsFloat != 0
+        guard floating ? desc.mBitsPerChannel == 32 : desc.mBitsPerChannel == 16 else { return }
+        let stride = Int(desc.mBytesPerFrame)
+        guard stride >= (floating ? 4 : 2) else { return }
+        let n = min(frames, Int(input.mDataByteSize) / stride)
+        for i in max(0, n - buffer.count)..<n {
+            let sample = data.advanced(by: i * stride)
+            if floating {
+                let value = sample.loadUnaligned(as: Float.self)
+                buffer[cursor] = value.isFinite ? Int16(max(-1, min(1, value)) * 32767) : 0
+            } else {
+                buffer[cursor] = sample.loadUnaligned(as: Int16.self)
+            }
+            cursor = (cursor + 1) % buffer.count
+        }
+        count = min(buffer.count, count + n)
+        last = now
+    }
+    func mix(track: AVAssetTrack) -> AVAudioMix? {
+        var callbacks = MTAudioProcessingTapCallbacks(
+            version: kMTAudioProcessingTapCallbacksVersion_0,
+            clientInfo: Unmanaged.passUnretained(self).toOpaque(),
+            init: { _, info, storage in
+                guard let info else { return }
+                storage.pointee = Unmanaged<PlaybackSamples>.fromOpaque(info).retain().toOpaque()
+            },
+            finalize: { tap in
+                Unmanaged<PlaybackSamples>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).release()
+            },
+            prepare: { tap, _, format in
+                Unmanaged<PlaybackSamples>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
+                    .prepare(format.pointee)
+            }, unprepare: nil,
+            process: { tap, frames, _, list, actual, flags in
+                guard MTAudioProcessingTapGetSourceAudio(tap, frames, list, flags, nil, actual) == noErr else {
+                    actual.pointee = 0
+                    return
+                }
+                Unmanaged<PlaybackSamples>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
+                    .collect(list, frames: actual.pointee)
+            })
+        var tap: MTAudioProcessingTap?
+        guard
+            MTAudioProcessingTapCreate(
+                kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PreEffects, &tap) == noErr,
+            let tap
+        else { return nil }
+        let input = AVMutableAudioMixInputParameters(track: track)
+        input.audioTapProcessor = tap
+        let mix = AVMutableAudioMix()
+        mix.inputParameters = [input]
+        return mix
     }
 }

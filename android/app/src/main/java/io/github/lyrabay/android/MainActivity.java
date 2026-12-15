@@ -215,6 +215,10 @@ public final class MainActivity extends Activity {
     }
     String action = data.optString("action");
     try {
+      if ("spectrum".equals(action)) {
+        reply(id, service.spectrum(), null);
+        return;
+      }
       if ("player".equals(action) || "command".equals(action)) {
         if ("command".equals(action)) service.act(data);
         reply(id, service.snapshot(data.optLong("revision", -1)), null);

@@ -7,6 +7,16 @@ import android.media.*;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.*;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.audio.AudioProcessor;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.audio.AudioSink;
+import androidx.media3.exoplayer.audio.DefaultAudioSink;
+import androidx.media3.exoplayer.audio.TeeAudioProcessor;
 import java.util.concurrent.*;
 import org.json.*;
 
@@ -40,7 +50,59 @@ public final class PlaybackService extends Service {
   private Queue queue = new Queue();
   Navidrome client;
   private SharedPreferences store;
-  private MediaPlayer player;
+  private ExoPlayer player;
+  private SpectrumSink spectrum;
+  private boolean fade;
+  private long sleep;
+  private String sleepEntry;
+  private android.animation.ValueAnimator ramp;
+  private final Runnable alarm =
+      () -> {
+        if (sleep > 0) {
+          setSleep(0);
+          pause(false);
+        }
+      };
+
+  String spectrum() throws JSONException {
+    return spectrum == null ? "null" : spectrum.read();
+  }
+
+  private void setSleep(long value) {
+    main.removeCallbacks(alarm);
+    sleep = value;
+    sleepEntry = value == -1 && queue.position() >= 0 ? queue.items.get(queue.position()).id : null;
+    if (value > 0) main.postDelayed(alarm, Math.max(0, value - System.currentTimeMillis()));
+  }
+
+  private void cancelRamp() {
+    if (ramp != null) {
+      ramp.removeAllListeners();
+      ramp.cancel();
+      ramp = null;
+    }
+  }
+
+  private void fadeTo(float target, Runnable finish) {
+    cancelRamp();
+    final ExoPlayer p = player;
+    if (p == null) return;
+    ramp = android.animation.ValueAnimator.ofFloat(p.getVolume(), target);
+    ramp.setDuration(260);
+    ramp.addUpdateListener(
+        a -> {
+          if (player == p) p.setVolume((float) a.getAnimatedValue());
+        });
+    ramp.addListener(
+        new android.animation.AnimatorListenerAdapter() {
+          @Override
+          public void onAnimationEnd(android.animation.Animator animation) {
+            if (player == p) finish.run();
+          }
+        });
+    ramp.start();
+  }
+
   private Bitmap artwork;
   private String phase = "idle";
   private double elapsed, duration, offset, listened, last, volume = .7, previous = .7, pending;
@@ -64,6 +126,10 @@ public final class PlaybackService extends Service {
       new Runnable() {
         public void run() {
           if (player == null || !active()) return;
+          if (sleep > 0 && System.currentTimeMillis() >= sleep) {
+            alarm.run();
+            return;
+          }
           if (!prepared) {
             if (SystemClock.elapsedRealtime() - startedAt > 30000) {
               failure();
@@ -227,6 +293,7 @@ public final class PlaybackService extends Service {
       queue = Queue.restore(state);
       volume = Math.max(0, Math.min(1, state.optDouble("volume", .7)));
       report = state.optBoolean("reportPlays", false);
+      fade = state.optBoolean("fade", false);
       prefer = state.optBoolean("preferMP3", false);
       if (queue.song() != null) {
         phase = "paused";
@@ -240,6 +307,7 @@ public final class PlaybackService extends Service {
   }
 
   void disconnect(boolean forget) {
+    setSleep(0);
     release();
     stopControls();
     abandon();
@@ -253,6 +321,7 @@ public final class PlaybackService extends Service {
     artwork = null;
     duration = elapsed = offset = 0;
     started = submitted = report = prefer = transcoding = resumeOnGain = false;
+    fade = false;
     phase = "idle";
     if (forget) stopSelf();
   }
@@ -264,12 +333,13 @@ public final class PlaybackService extends Service {
         .put("elapsed", elapsed)
         .put("duration", duration)
         .put("transcoding", transcoding)
+        .put("fade", fade)
         .put("preferMP3", prefer)
         .put("reportPlays", report);
   }
 
   String snapshot(long revision) throws JSONException {
-    return state(queue.json(revision)).toString();
+    return state(queue.json(revision)).put("sleep", sleep).toString();
   }
 
   void save() {
@@ -286,6 +356,12 @@ public final class PlaybackService extends Service {
     String id = data.optString("id");
     boolean on = data.optBoolean("on"), wasActive = active();
     switch (data.optString("kind")) {
+      case "sleep":
+        setSleep(data.optLong("value", 0));
+        break;
+      case "fade":
+        fade = on;
+        break;
       case "play":
         queue.replace(
             data.getJSONArray("songs"), data.optInt("index", 0), data.optBoolean("shuffle"));
@@ -297,13 +373,13 @@ public final class PlaybackService extends Service {
         if (empty) open(0, false, false, false);
         break;
       case "pause":
-        pause(false);
+        smoothPause();
         break;
       case "resume":
         resume();
         break;
       case "toggle":
-        if (wasActive) pause(false);
+        if (wasActive) smoothPause();
         else resume();
         break;
       case "previous":
@@ -362,11 +438,13 @@ public final class PlaybackService extends Service {
 
   private void release() {
     main.removeCallbacks(tick);
+    cancelRamp();
+    spectrum = null;
     prepared = false;
     autoplay = false;
     pending = 0;
     if (player != null) {
-      MediaPlayer old = player;
+      ExoPlayer old = player;
       player = null;
       old.release();
     }
@@ -400,12 +478,17 @@ public final class PlaybackService extends Service {
 
   private void level(double n) {
     volume = n;
-    if (player != null) player.setVolume((float) n, (float) n);
+    if (player != null) {
+      cancelRamp();
+      if (!active()) player.pause();
+      player.setVolume((float) n);
+    }
   }
 
   private void open(double at, boolean play, boolean retry, boolean same) {
     release();
     JSONObject song = queue.song();
+    if (sleepEntry != null && !queue.isCurrent(sleepEntry)) setSleep(0);
     if (song == null || client == null) {
       phase = "idle";
       elapsed = duration = 0;
@@ -435,37 +518,52 @@ public final class PlaybackService extends Service {
     }
     if (!activate()) return;
     autoplay = true;
-    final MediaPlayer media = new MediaPlayer();
-    player = media;
     try {
-      media.setAudioAttributes(attributes);
-      media.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
-      level(volume);
-      media.setOnPreparedListener(
-          m -> {
-            if (player != m) return;
-            prepared = true;
-            if (m.getDuration() > 0 && !transcoding) duration = m.getDuration() / 1000.;
-            if (pending > 0) {
-              m.seekTo(Math.round(pending * 1000), MediaPlayer.SEEK_CLOSEST);
-              pending = 0;
+      SpectrumSink samples = new SpectrumSink();
+      spectrum = samples;
+      DefaultRenderersFactory factory =
+          new DefaultRenderersFactory(this) {
+            @Override
+            protected AudioSink buildAudioSink(
+                Context context, boolean floatOutput, boolean playbackParameters) {
+              return new DefaultAudioSink.Builder(context)
+                  .setAudioProcessors(new AudioProcessor[] {new TeeAudioProcessor(samples)})
+                  .build();
             }
-            if (autoplay) startAudio();
+          };
+      final ExoPlayer media =
+          new ExoPlayer.Builder(this, factory).setWakeMode(C.WAKE_MODE_LOCAL).build();
+      player = media;
+      level(volume);
+      media.addListener(
+          new Player.Listener() {
+            @Override
+            public void onPlaybackStateChanged(int state) {
+              if (player != media) return;
+              if (state == Player.STATE_READY && !prepared) {
+                prepared = true;
+                if (media.getDuration() > 0 && !transcoding) duration = media.getDuration() / 1000.;
+                if (pending > 0) {
+                  media.seekTo(Math.round(pending * 1000));
+                  pending = 0;
+                }
+                if (autoplay) startAudio();
+              } else if (state == Player.STATE_ENDED && autoplay) {
+                if (duration > 0 && offset + media.getCurrentPosition() / 1000. + 5 < duration)
+                  failure();
+                else next(true);
+              }
+            }
+
+            @Override
+            public void onPlayerError(PlaybackException error) {
+              if (player == media) failure();
+            }
           });
-      media.setOnErrorListener(
-          (m, what, extra) -> {
-            if (player == m) failure();
-            return true;
-          });
-      media.setOnCompletionListener(
-          m -> {
-            if (player != m) return;
-            if (duration > 0 && offset + m.getCurrentPosition() / 1000. + 5 < duration) failure();
-            else next(true);
-          });
-      media.setDataSource(client.stream(song.getString("id"), transcoding, (int) offset));
+      media.setMediaItem(
+          MediaItem.fromUri(client.stream(song.getString("id"), transcoding, (int) offset)));
       startedAt = SystemClock.elapsedRealtime();
-      media.prepareAsync();
+      media.prepare();
       broadcast();
       main.post(tick);
       String cover = song.optString("coverArt");
@@ -510,7 +608,10 @@ public final class PlaybackService extends Service {
   private void startAudio() {
     if (!prepared || player == null) return;
     try {
-      player.start();
+      cancelRamp();
+      player.setVolume(fade ? 0f : (float) volume);
+      player.play();
+      if (fade) fadeTo((float) volume, () -> {});
       phase = "playing";
       if (!started) {
         started = true;
@@ -539,7 +640,13 @@ public final class PlaybackService extends Service {
     }
   }
 
+  private void smoothPause() {
+    if (fade && prepared && player != null && player.isPlaying()) fadeTo(0f, () -> pause(false));
+    else pause(false);
+  }
+
   private void pause(boolean transientLoss) {
+    cancelRamp();
     resumeOnGain = transientLoss;
     if (!active()) {
       if (!transientLoss) abandon();
@@ -589,7 +696,9 @@ public final class PlaybackService extends Service {
   }
 
   private void next(boolean automatic) {
-    if (queue.advance(1, automatic)) open(0, true, false, false);
+    boolean stop = automatic && (sleep == -1 || sleep > 0 && sleep <= System.currentTimeMillis());
+    if (stop) setSleep(0);
+    if (!stop && queue.advance(1, automatic)) open(0, true, false, false);
     else if (automatic) {
       release();
       elapsed = 0;
@@ -618,7 +727,7 @@ public final class PlaybackService extends Service {
       open(elapsed, active(), true, true);
       return;
     }
-    if (prepared) player.seekTo(Math.round(elapsed * 1000), MediaPlayer.SEEK_CLOSEST);
+    if (prepared) player.seekTo(Math.round(elapsed * 1000));
     else pending = elapsed;
     broadcast();
     save();

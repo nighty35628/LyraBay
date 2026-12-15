@@ -3,6 +3,10 @@ import CryptoKit
 import Foundation
 import WebKit
 
+#if os(macOS)
+    import SwiftUI
+#endif
+
 #if SWIFT_PACKAGE
     import HarborKit
 #endif
@@ -15,6 +19,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
     private(set) var service: Service?
     private var version: String?
     private weak var view: WKWebView?
+    #if os(macOS)
+        private lazy var floating = FloatManager(player: player) { [weak self] key in self?.send(key) }
+    #endif
     private var picker: AVRoutePickerView?
     private let root: URL
     private let document: URL
@@ -161,6 +168,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
             }
         case "logout":
             try Vault.erase()
+            #if os(macOS)
+                floating.update([:])
+            #endif
             player.reset(erase: true)
             service?.cancel()
             service = nil
@@ -194,10 +204,14 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         case "command", "player":
             if action == "command" { try command(args) }
             return try state(since: args["revision"] as? Int)
+        case "spectrum": return try encode(player.spectrum())
         case "airplay":
             showPicker(args)
             return "null"
         #if os(macOS)
+            case "windows":
+                floating.update(args)
+                return "null"
             case "menu":
                 if let value = args["on"] as? Bool { UserDefaults.standard.set(value, forKey: "menuPlayer") }
                 return (UserDefaults.standard.object(forKey: "menuPlayer") as? Bool ?? true) ? "true" : "false"
@@ -220,7 +234,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
                 player.enqueue(songs, next: args["next"] as? Bool ?? false)
             }
         case "toggle": player.toggle()
-        case "pause": player.pause()
+        case "pause": player.smoothPause()
+        case "sleep": player.setSleep(value)
+        case "fade": player.fade = on
         case "resume": player.resume()
         case "next": player.next()
         case "previous": player.previous()
@@ -251,6 +267,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
             let repeatMode, phase: String
             let elapsed, duration, volume: Double
             let transcoding, reportPlays, preferMP3: Bool
+            let sleep: Double
+            let fade: Bool
             let recent: [Song]?
         }
         let p = player
@@ -261,7 +279,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
                 currentID: p.queue.currentID?.uuidString ?? "",
                 shuffled: p.queue.shuffled, repeatMode: p.queue.repeatMode.rawValue, phase: p.phase.rawValue,
                 elapsed: p.elapsed, duration: p.duration, volume: p.volume, transcoding: p.transcoding,
-                reportPlays: p.reportPlays, preferMP3: p.preferMP3, recent: changed ? p.recent : nil))
+                reportPlays: p.reportPlays, preferMP3: p.preferMP3, sleep: p.sleep, fade: p.fade,
+                recent: changed ? p.recent : nil))
     }
 
     private func showPicker(_ args: [String: Any]) {
@@ -292,3 +311,138 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         }
     }
 }
+
+#if os(macOS)
+    @MainActor @Observable
+    final class FloatManager {
+        let player: Player
+        let send: (String) -> Void
+        var lyric = ""
+        var secondary = ""
+        var chinese = false
+        @ObservationIgnored private var panels: [String: NSPanel] = [:]
+        init(player: Player, send: @escaping (String) -> Void) {
+            self.player = player
+            self.send = send
+        }
+
+        func update(_ args: [String: Any]) {
+            chinese = args["chinese"] as? Bool ?? false
+            lyric = args["main"] as? String ?? ""
+            secondary = args["sub"] as? String ?? ""
+            for kind in ["mini", "lyrics"] {
+                let show = args[kind] as? Bool ?? false
+                if show {
+                    let panel = panels[kind] ?? make(kind)
+                    panel.ignoresMouseEvents = kind == "lyrics" && args["locked"] as? Bool == true
+                    if !panel.isVisible { panel.orderFrontRegardless() }
+                } else {
+                    panels[kind]?.orderOut(nil)
+                }
+            }
+        }
+        private func make(_ kind: String) -> NSPanel {
+            let mini = kind == "mini"
+            let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 720)
+            let w = mini ? 348 : min(780, screen.width * 0.82)
+            let rect = NSRect(
+                x: mini ? screen.maxX - w - 20 : screen.midX - w / 2, y: screen.minY + (mini ? 125 : 22), width: w,
+                height: mini ? 78 : 96)
+            let panel = NSPanel(
+                contentRect: rect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            panel.title = mini ? "LyraBay Mini" : "LyraBay Lyrics"
+            panel.hidesOnDeactivate = false
+            panel.isReleasedWhenClosed = false
+            panel.isFloatingPanel = true
+            panel.level = .floating
+            panel.backgroundColor = .clear
+            panel.isOpaque = false
+            panel.hasShadow = mini
+            panel.isMovableByWindowBackground = true
+            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            panel.contentView = NSHostingView(rootView: FloatingContent(state: self, mini: mini))
+            panel.setFrameAutosaveName("LyraBay." + kind)
+            panels[kind] = panel
+            return panel
+        }
+        func dismiss(_ kind: String) {
+            panels[kind]?.orderOut(nil)
+            send(kind + "Closed")
+        }
+        func lock() {
+            panels["lyrics"]?.ignoresMouseEvents = true
+            send("lyricsLocked")
+        }
+    }
+    private struct FloatingContent: View {
+        let state: FloatManager
+        let mini: Bool
+        @State private var over = false
+        private var p: Player { state.player }
+        private func label(_ en: String, _ zh: String) -> String { state.chinese ? zh : en }
+        var body: some View {
+            Group {
+                if mini {
+                    HStack(spacing: 12) {
+                        Image(systemName: "waveform.circle.fill").font(.system(size: 28)).foregroundStyle(.orange)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(p.song?.title ?? "LyraBay").fontWeight(.semibold)
+                            Text(p.song?.byline ?? "Navidrome").font(.caption).foregroundStyle(.secondary)
+                        }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Button {
+                            p.previous()
+                        } label: {
+                            Image(systemName: "backward.fill")
+                        }.help(label("Previous", "上一首"))
+                        Button {
+                            p.toggle()
+                        } label: {
+                            Image(systemName: p.active ? "pause.circle.fill" : "play.circle.fill").font(.title)
+                        }.help(label("Play / Pause", "播放或暂停"))
+                        Button {
+                            p.next()
+                        } label: {
+                            Image(systemName: "forward.fill")
+                        }.help(label("Next", "下一首"))
+                        Button {
+                            state.dismiss("mini")
+                        } label: {
+                            Image(systemName: "xmark")
+                        }.help(label("Close", "关闭"))
+                    }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity).background(
+                        .ultraThinMaterial, in: RoundedRectangle(cornerRadius: 17))
+                } else {
+                    VStack(spacing: 5) {
+                        Text(state.lyric).font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
+                        if !state.secondary.isEmpty {
+                            Text(state.secondary).font(.system(size: 17, weight: .medium)).foregroundStyle(
+                                Color(red: 1, green: 0.85, blue: 0.66))
+                        }
+                    }
+                    .minimumScaleFactor(0.53).lineLimit(1).shadow(color: .black, radius: 3, y: 1).shadow(
+                        color: .black, radius: 2
+                    )
+                    .padding(.horizontal, 66).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.black.opacity(over ? 0.64 : 0.001), in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(alignment: .topTrailing) {
+                        if over {
+                            HStack(spacing: 10) {
+                                Button {
+                                    state.lock()
+                                } label: {
+                                    Image(systemName: "lock")
+                                }.help(label("Lock · Unlock in Settings", "锁定，在设置里解锁"))
+                                Button {
+                                    state.dismiss("lyrics")
+                                } label: {
+                                    Image(systemName: "xmark")
+                                }.help(label("Close", "关闭"))
+                            }.padding(12)
+                        }
+                    }
+                    .contentShape(Rectangle()).onHover { over = $0 }
+                }
+            }.buttonStyle(.plain).preferredColorScheme(.dark)
+        }
+    }
+#endif

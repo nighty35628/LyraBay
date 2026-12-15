@@ -106,6 +106,8 @@ export interface PlayerState {
   recent: Song[];
   reportPlays: boolean;
   preferMP3: boolean;
+  sleep: number;
+  fade: boolean;
 }
 export type Command =
   | { kind: "play" | "enqueue"; songs: Song[]; index?: number; shuffle?: boolean; next?: boolean }
@@ -122,8 +124,8 @@ export type Command =
         | "clearHistory"
         | "mute";
     }
-  | { kind: "seek" | "volume"; value: number }
-  | { kind: "reportPlays" | "preferMP3"; on: boolean }
+  | { kind: "seek" | "volume" | "sleep"; value: number }
+  | { kind: "reportPlays" | "preferMP3" | "fade"; on: boolean }
   | { kind: "select" | "remove"; id: string }
   | { kind: "move"; id: string; by: number };
 export type Params = Record<string, number | string | boolean>;
@@ -155,7 +157,9 @@ export function lineAt(lyric: Lyric | undefined, elapsed: number) {
 }
 export function lineTime(lyric: Lyric, index: number) {
   const start = lyric.line[index]?.start;
-  return lyric.synced === false || start == null ? null : Math.max(0, (start - (lyric.offset || 0)) / 1000);
+  return lyric.synced === false || start == null
+    ? null
+    : Math.max(0, (start - (lyric.offset || 0)) / 1000);
 }
 export function mixTracks(pool: Song[], recent: Song[], seed?: Song) {
   const seen = new Set(seed ? [seed.id] : []);

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, ipcMain, protocol, safeStorage, session } from "electron";
+import { app, screen, BrowserWindow, Menu, ipcMain, protocol, safeStorage, session } from "electron";
 import { readFile, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,7 +18,7 @@ app.setAppUserModelId("io.github.lyrabay.LyraBay");
 protocol.registerSchemesAsPrivileged([
   {
     scheme: "lyra-stream",
-    privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true },
+    privileges: { standard: true, secure: true, stream: true, corsEnabled: true, supportFetchAPI: true },
   },
 ]);
 let main: BrowserWindow | null = null;
@@ -57,8 +57,93 @@ async function restore() {
   persisted = true;
   return parsed;
 }
+const panels = new Map<string, BrowserWindow>();
+const floatingFile = join(__dirname, "float.html");
+function updatePanels(args: Record<string, unknown>) {
+  for (const mode of ["lyrics", "mini"]) {
+    const prev = panels.get(mode);
+    if (!args[mode] || !account) {
+      if (prev) {
+        panels.delete(mode);
+        prev.destroy();
+      }
+      continue;
+    }
+    const mini = mode === "mini";
+    const area = screen.getPrimaryDisplay().workArea;
+    const width = mini ? 364 : Math.min(area.width, 800);
+    const win =
+      prev ??
+      new BrowserWindow({
+        width,
+        height: mini ? 76 : 98,
+        x: area.x + Math.floor((area.width - width) * (mini ? 0.96 : 0.5)),
+        y: area.y + Math.max(0, area.height - (mini ? 218 : 118)),
+        frame: false,
+        transparent: true,
+        resizable: false,
+        skipTaskbar: true,
+        alwaysOnTop: true,
+        show: false,
+        webPreferences: {
+          preload: join(__dirname, "float.cjs"),
+          sandbox: true,
+          contextIsolation: true,
+          nodeIntegration: false,
+          webSecurity: true,
+        },
+      });
+    if (!prev) {
+      panels.set(mode, win);
+      win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      win.webContents.on("will-navigate", (event) => event.preventDefault());
+      win.once("closed", () => {
+        if (panels.get(mode) === win) {
+          panels.delete(mode);
+          main?.webContents.send("lyrabay-action", mode + "Closed");
+        }
+      });
+      void win.loadFile(floatingFile);
+    }
+    win.setIgnoreMouseEvents(!mini && args.locked === true);
+    const send = () => {
+      if (win.isDestroyed()) return;
+      win.webContents.send("float-state", {
+        mode,
+        title: args.title,
+        artist: args.artist,
+        playing: args.playing,
+        chinese: args.chinese,
+        main: args.main,
+        sub: args.sub,
+      });
+      if (!win.isVisible()) win.showInactive();
+    };
+    if (!prev || win.webContents.isLoading()) win.webContents.once("did-finish-load", send);
+    else send();
+  }
+}
+ipcMain.on("float-control", (event, cmd) => {
+  const found = [...panels].find(([, w]) => w.webContents === event.sender);
+  if (
+    !found ||
+    event.senderFrame !== event.sender.mainFrame ||
+    event.senderFrame?.url !== pathToFileURL(floatingFile).href
+  )
+    return;
+  const [mode, win] = found;
+  if (cmd === "close") win.close();
+  else if (cmd === "lock" && mode === "lyrics") {
+    win.setIgnoreMouseEvents(true);
+    main?.webContents.send("lyrabay-action", "lyricsLocked");
+  } else if (mode === "mini" && ["previous", "toggle", "next"].includes(cmd))
+    main?.webContents.send("lyrabay-action", cmd);
+});
 async function handle(args: Record<string, unknown>) {
   switch (args.action) {
+    case "windows":
+      updatePanels(args);
+      return null;
     case "session":
       account ??= await restore();
       return account && publicProfile(account, persisted);
@@ -75,12 +160,14 @@ async function handle(args: Record<string, unknown>) {
       return publicProfile(candidate, persisted, result.serverVersion || result.version);
     }
     case "logout":
+      updatePanels({});
       await Promise.all([vault(), vault() + ".new"].map((path) => rm(path, { force: true })));
       account = null;
       persisted = false;
       return null;
     case "request":
-      if (!account || typeof args.method !== "string" || !methods.has(args.method)) throw Error("denied");
+      if (!account || typeof args.method !== "string" || !methods.has(args.method))
+        throw Error("denied");
       return (await readServer(account, args.method, args.params as Params)).json();
     case "art": {
       if (!account || typeof args.id !== "string") throw Error("denied");
@@ -119,7 +206,7 @@ async function stream(req: Request) {
       cache: "no-store",
       signal: req.signal,
     });
-    const headers = new Headers({ "Cache-Control": "no-store" });
+    const headers = new Headers({ "Cache-Control": "no-store", "Access-Control-Allow-Origin": "null" });
     for (const name of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"]) {
       const value = source.headers.get(name);
       if (value) headers.set(name, value);
@@ -155,6 +242,7 @@ function createWindow() {
   win.webContents.on("will-attach-webview", (event) => event.preventDefault());
   win.on("closed", () => {
     main = null;
+    updatePanels({});
   });
   win.once("ready-to-show", () => win.show());
   void win.loadFile(startPage);

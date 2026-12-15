@@ -1,3 +1,4 @@
+import { parsePlain } from "./lyrics";
 import type { Login } from "./protocol";
 import { apiUrl, methods, normalize, parseReply, publicProfile, readServer } from "./protocol";
 import type { Params, Payload, Profile, Song, Lyric, Translate } from "./types";
@@ -17,7 +18,8 @@ export const android = !!window.LyraAndroid;
 export const desktop = !!window.lyra;
 export const nativePlayer = apple || android;
 export const web = !nativePlayer && !desktop;
-export const mac = apple && !(/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 1);
+export const mac =
+  apple && !(/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 1);
 export const iOS = apple && !mac;
 
 const waiting = new Map<
@@ -125,7 +127,7 @@ export async function fetchLyrics(song: Song): Promise<Lyric[]> {
   }
   const plain = (await request("getLyrics", { artist: song.artist || "", title: song.title })).lyrics
     ?.value;
-  return plain?.trim() ? [{ synced: false, line: plain.split(/\r?\n/).map((value) => ({ value })) }] : [];
+  return plain?.trim() ? [parsePlain(plain)] : [];
 }
 export function explain(e: unknown, t: Translate) {
   const reason = (e as Error)?.message || String(e);

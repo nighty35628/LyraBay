@@ -49,6 +49,24 @@ try {
   await page.click(".stage .play");
   await page.waitForSelector(".stage .play .lucide-play");
   console.log("PASS synchronized lyrics and seek");
+  await page.click(".stage .lucide-ellipsis");
+  await page.locator("dialog .preference:has(input)").first().click();
+  await page.locator("dialog .preference:has(input)").nth(1).click();
+  const activePanels = () =>
+    app.evaluate(
+      ({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().filter((w) => w.webContents.getURL().endsWith("/float.html"))
+          .length,
+    );
+  for (let i = 0; i < 80 && (await activePanels()) !== 2; i++) await page.waitForTimeout(100);
+  assert.equal(await activePanels(), 2);
+  const mini = app.windows().find((w) => w.url().endsWith("/float.html"));
+  assert.ok(mini);
+  await mini.waitForSelector("strong:not(:empty)", { state: "attached" });
+  await page.locator("dialog .preference:has(input)").nth(1).click();
+  await page.locator("dialog .preference:has(input)").first().click();
+  await page.click("dialog .close");
+  console.log("PASS floating lyrics and mini player");
   await page.keyboard.press("Escape");
   await page.waitForSelector(".workspace:not(.backstage)");
   await page.reload();

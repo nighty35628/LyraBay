@@ -75,7 +75,11 @@ for (const platform of targets.length ? targets : ["win32", "linux"]) {
   const asar = join(dir, "resources", "app.asar");
   await createPackage(appPath, asar);
   const entries = listPackage(asar).map((x) => x.replaceAll("\\", "/"));
-  if (entries.some((x) => !/^\/(main\.cjs|preload\.cjs|package\.json|web(\/[\w.-]+)?)$/.test(x)))
+  if (
+    entries.some(
+      (x) => !/^\/(main\.cjs|preload\.cjs|float\.(cjs|html)|package\.json|web(\/[\w.-]+)?)$/.test(x),
+    )
+  )
     throw Error("Unexpected files in app.asar");
   await copyFile("LICENSE", join(dir, "LICENSE-LyraBay.txt"));
   if (win) await windowsExe(dir);

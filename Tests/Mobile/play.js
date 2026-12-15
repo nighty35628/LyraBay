@@ -36,6 +36,21 @@
     click(".dock-left .track");
     await until("now playing", () => el(".stage .main-art img")?.naturalWidth > 0);
     await delay(800);
+    click(".stage .lucide-ellipsis");
+    await until("style menu", () => el("dialog .lucide-sliders-horizontal"));
+    click("dialog .lucide-sliders-horizontal");
+    await until("style studio", () => el('[data-preset="vinyl"]'));
+    click('[data-preset="vinyl"]');
+    await until("rotating record", () => el(".stage [data-cover=vinyl]") && el(".stage .meter-top"));
+    click("dialog .close");
+    await until("native PCM samples", () => Number(el(".stage .meter-top")?.dataset.sampleRate) > 0);
+    click(".stage .lucide-ellipsis");
+    await until("reopen menu", () => el("dialog .lucide-sliders-horizontal"));
+    click("dialog .lucide-sliders-horizontal");
+    await until("classic preset", () => el('[data-preset="classic"]'));
+    click('[data-preset="classic"]');
+    await until("restore classic", () => el(".stage [data-cover=rounded]"));
+    click("dialog .close");
     const initialArt = el(".main-art img").currentSrc;
     const tone = el(".stage").style.getPropertyValue("--tone");
     click(".stage .lucide-skip-forward");
@@ -51,6 +66,7 @@
     click(".modes button:last-child");
     await until("queue", () => document.querySelectorAll(".queue-item").length === 6);
     click(".modes button:nth-child(2)");
+    await until("cover page", () => el(".stage.solo"));
     click(".stage .play");
     await until("pause", () => el(".stage .play .lucide-play"));
     // A successful playback callback can precede the first composited frame

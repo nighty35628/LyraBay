@@ -24,7 +24,11 @@ const silence = () => {
   return b;
 };
 const wav = silence();
-export async function fixture(port = 0) {
+export async function fixture(port = 0, { testTone = false } = {}) {
+  const audio = testTone ? Buffer.from(wav) : wav;
+  if (testTone)
+    for (let i = 0; i < (audio.length - 44) / 2; i++)
+      audio.writeInt16LE(Math.round(14000 * Math.sin((2 * Math.PI * 440 * i) / 8000)), 44 + 2 * i);
   if (!pictures.size) {
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
     try {
@@ -111,7 +115,9 @@ export async function fixture(port = 0) {
       }
       case "getAlbumList2":
         return respond({
-          albumList2: { album: params.get("type") === "newest" ? [...albums.slice(1), albums[0]] : albums },
+          albumList2: {
+            album: params.get("type") === "newest" ? [...albums.slice(1), albums[0]] : albums,
+          },
         });
       case "getAlbum":
         return respond({
@@ -164,7 +170,34 @@ export async function fixture(port = 0) {
         return respond({
           lyricsList: {
             structuredLyrics: [
-              { lang: "en", synced: true, line: lyrics.map((value, i) => ({ start: 10000 * i, value })) },
+              {
+                lang: "en",
+                synced: true,
+                line: lyrics.map((value, i) => ({ start: 10000 * i, value })),
+              },
+              {
+                lang: "zho",
+                synced: true,
+                offset: 150,
+                line: [
+                  "沿河再转最后一个弯",
+                  "慢车驶离车站",
+                  "你画了一道银线",
+                  "横过寂静的水面",
+                  "我们把整座城折起",
+                  "让阳光照进来",
+                  "我听见潮水归来",
+                  "当白昼渐渐褪去",
+                  "我们停在余晖里",
+                  "再多停留一会儿",
+                  "在天空与海浪相接的地方",
+                  "所有灯火都变成金色",
+                  "相隔半个世界",
+                  "我依然看得清你",
+                  "穿过暮色走回家",
+                  "又归于寂静",
+                ].map((value, i) => ({ start: 10000 * i + 150, value })),
+              },
             ],
           },
         });
@@ -181,13 +214,13 @@ export async function fixture(port = 0) {
         res.setHeader("Content-Type", "audio/wav");
         res.setHeader("Accept-Ranges", "bytes");
         const range = req.headers.range?.match(/bytes=(\d+)-(\d*)/);
-        let data = wav;
+        let data = audio;
         if (range) {
           const start = +range[1],
             end = range[2] ? Math.min(wav.length - 1, +range[2]) : wav.length - 1;
           res.statusCode = 206;
           res.setHeader("Content-Range", "bytes " + start + "-" + end + "/" + wav.length);
-          data = wav.subarray(start, end + 1);
+          data = audio.subarray(start, end + 1);
         }
         res.setHeader("Content-Length", data.length);
         return res.end(data);

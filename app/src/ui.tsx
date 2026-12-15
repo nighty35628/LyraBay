@@ -41,7 +41,8 @@ export type Tab = "cover" | "lyrics" | "queue";
 export type Favorite =
   { kind: "id"; value: Song } | { kind: "albumId"; value: Album } | { kind: "artistId"; value: Artist };
 export type DialogState =
-  | { kind: "settings" | "forget" | "clearHistory" }
+  | { kind: "settings" | "forget" | "clearHistory" | "sleep" }
+  | { kind: "styles"; section?: "words" }
   | { kind: "menu"; song: Song }
   | { kind: "create" | "add"; song?: Song };
 export interface UI {
@@ -477,7 +478,12 @@ export function Toggle({
         {label}
         {description && <small>{description}</small>}
       </span>
-      <input type="checkbox" role="switch" checked={checked} onChange={(e) => change(e.target.checked)} />
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        onChange={(e) => change(e.target.checked)}
+      />
     </label>
   );
 }

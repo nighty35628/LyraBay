@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { nativePlayer, invoke, request, streamURL, getArt } from "./api";
+import { frameSize } from "./spectrum";
 import { Queue } from "./queue";
 import { artist, type Command, type PlayerState, type Profile, type Song } from "./types";
 
@@ -16,6 +17,8 @@ const blank = (): PlayerState => ({
   recent: [],
   reportPlays: false,
   preferMP3: false,
+  sleep: 0,
+  fade: false,
 });
 let state = blank();
 let playhead = 0;
@@ -121,6 +124,18 @@ export function command(cmd: Command) {
   if (nativePlayer) void sync(cmd);
   else local?.act(cmd);
 }
+export async function audioFrame(data: Float32Array<ArrayBuffer>) {
+  if (!nativePlayer) return local?.sample(data) || 0;
+  const packet = await invoke<{ rate: number; pcm: string } | null>({ action: "spectrum" });
+  if (!packet?.pcm || !(packet.rate >= 8000 && packet.rate <= 384000)) return 0;
+  const raw = atob(packet.pcm);
+  if (raw.length !== data.length * 2) return 0;
+  for (let i = 0; i < data.length; i++) {
+    const n = raw.charCodeAt(2 * i) | (raw.charCodeAt(2 * i + 1) << 8);
+    data[i] = (n >= 32768 ? n - 65536 : n) / 32768;
+  }
+  return packet.rate;
+}
 const mediaAction: Partial<Record<MediaSessionAction, Command>> = {
   play: { kind: "resume" },
   pause: { kind: "pause" },
@@ -141,6 +156,63 @@ class LocalPlayer {
   private lastSave = 0;
   private serial = 0;
   private ending = false;
+  private alarm = 0;
+  private ramp = 0;
+  private context?: AudioContext;
+  private source?: MediaElementAudioSourceNode;
+  private analyser?: AnalyserNode;
+  private plainStream = false;
+  sample(data: Float32Array<ArrayBuffer>) {
+    if (this.plainStream || !this.audio.src || this.audio.paused || !window.AudioContext) return 0;
+    try {
+      const ctx = (this.context ??= new AudioContext());
+      if (ctx.state !== "running") {
+        if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+        return 0;
+      }
+      if (!this.source) {
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = frameSize;
+        const source = ctx.createMediaElementSource(this.audio);
+        source.connect(ctx.destination);
+        source.connect(analyser);
+        this.analyser = analyser;
+        this.source = source;
+      }
+      this.analyser!.getFloatTimeDomainData(data);
+      return ctx.sampleRate;
+    } catch {
+      return 0;
+    }
+  }
+  private schedule(value: number) {
+    clearTimeout(this.alarm);
+    publish({ sleep: value });
+    if (value > 0) this.alarm = window.setTimeout(() => this.expire(), Math.max(0, value - Date.now()));
+  }
+  private expire() {
+    this.schedule(0);
+    this.act({ kind: "pause" });
+  }
+  private level(to: number, end?: () => void) {
+    clearInterval(this.ramp);
+    const audio = this.audio,
+      from = audio.volume,
+      begin = performance.now();
+    if (!state.fade || document.hidden || audio.paused || from === to) {
+      audio.volume = to;
+      end?.();
+      return;
+    }
+    this.ramp = window.setInterval(() => {
+      const k = Math.min(1, (performance.now() - begin) / 260);
+      audio.volume = clamp(from + (to - from) * k, 1);
+      if (k === 1) {
+        clearInterval(this.ramp);
+        end?.();
+      }
+    }, 16);
+  }
   constructor(profile: Profile) {
     this.key = "LyraBay.player." + profile.identity;
     const defaults = blank();
@@ -153,6 +225,7 @@ class LocalPlayer {
       if (Number.isFinite(saved.volume)) defaults.volume = clamp(saved.volume, 1);
       defaults.reportPlays = saved.reportPlays === true;
       defaults.preferMP3 = saved.preferMP3 === true;
+      defaults.fade = saved.fade === true;
       if (
         Number.isFinite(saved.position) &&
         saved.position > 0 &&
@@ -196,6 +269,7 @@ class LocalPlayer {
           volume: state.volume,
           reportPlays: state.reportPlays,
           preferMP3: state.preferMP3,
+          fade: state.fade,
           position: playhead,
         }),
       );
@@ -231,11 +305,18 @@ class LocalPlayer {
   private play() {
     const index = this.serial;
     publish({ phase: "loading" });
-    this.audio.play().catch((error) => {
-      if (index !== this.serial || error.name === "AbortError") return;
-      if (error.name === "NotAllowedError") publish({ phase: "paused" });
-      else this.fail();
-    });
+    if (this.context?.state === "suspended") void this.context.resume().catch(() => {});
+    if (state.fade) this.audio.volume = 0;
+    this.audio
+      .play()
+      .then(() => {
+        if (index === this.serial && !this.audio.paused) this.level(state.volume);
+      })
+      .catch((error) => {
+        if (index !== this.serial || error.name === "AbortError") return;
+        if (error.name === "NotAllowedError") publish({ phase: "paused" });
+        else this.fail();
+      });
   }
   private fail() {
     if (!state.transcoding && this.queue.song?.suffix?.toLowerCase() !== "mp3") {
@@ -248,6 +329,10 @@ class LocalPlayer {
   }
   private clearSource() {
     this.serial++;
+    clearInterval(this.ramp);
+    this.source?.disconnect();
+    this.source = undefined;
+    this.analyser = undefined;
     this.audio.pause();
     this.audio.removeAttribute("src");
     this.audio.load();
@@ -255,6 +340,7 @@ class LocalPlayer {
   private open(at = 0, play = true, force = false, same = false) {
     const song = this.queue.song;
     this.clearSource();
+    if (state.sleep === -1 && this.queue.currentID !== state.currentID) this.schedule(0);
     if (!song) {
       if (navigator.mediaSession) navigator.mediaSession.metadata = null;
       publish({ ...this.data(), phase: "idle", elapsed: 0, duration: 0, transcoding: false });
@@ -275,6 +361,7 @@ class LocalPlayer {
     this.ending = false;
     const serial = this.serial;
     const a = (this.audio = new Audio());
+    if (!this.plainStream) a.crossOrigin = "anonymous";
     a.volume = state.volume;
     a.preload = play ? "auto" : "none";
     const valid = () => this.serial === serial;
@@ -316,6 +403,10 @@ class LocalPlayer {
       if (valid() && !a.paused) publish({ phase: "loading" });
     };
     a.ontimeupdate = () => {
+      if (state.sleep > 0 && Date.now() >= state.sleep && valid()) {
+        this.expire();
+        return;
+      }
       if (!valid() || a.seeking || a.readyState === 0) return;
       const n = a.currentTime + this.offset;
       const delta = n - this.last;
@@ -337,7 +428,9 @@ class LocalPlayer {
         this.fail();
         return;
       }
-      if (this.queue.advance(1, true)) this.open();
+      const stop = state.sleep === -1 || (state.sleep > 0 && Date.now() >= state.sleep);
+      if (stop) this.schedule(0);
+      if (!stop && this.queue.advance(1, true)) this.open();
       else {
         this.clearSource();
         publish({ phase: "paused", elapsed: 0 });
@@ -346,7 +439,13 @@ class LocalPlayer {
       this.save();
     };
     a.onerror = () => {
-      if (valid()) this.fail();
+      if (!valid()) return;
+      if (!this.plainStream && a.error?.code === 4) {
+        this.plainStream = true;
+        this.open(playhead, play, transcode, true);
+        return;
+      }
+      this.fail();
     };
     a.src = streamURL(song.id, transcode, this.offset);
     this.updateMedia(song, serial);
@@ -356,6 +455,12 @@ class LocalPlayer {
     const q = this.queue,
       active = state.phase === "playing" || state.phase === "loading";
     switch (cmd.kind) {
+      case "sleep":
+        this.schedule(cmd.value);
+        return;
+      case "fade":
+        publish({ fade: cmd.on });
+        break;
       case "play":
         if (q.replace(cmd.songs, cmd.index, cmd.shuffle)) this.open();
         break;
@@ -366,8 +471,11 @@ class LocalPlayer {
         return this.act({ kind: active ? "pause" : "resume" });
       case "pause":
         if (active) {
-          this.audio.pause();
           publish({ phase: "paused" });
+          this.level(0, () => {
+            this.audio.pause();
+            this.audio.volume = state.volume;
+          });
         }
         break;
       case "resume":
@@ -408,6 +516,8 @@ class LocalPlayer {
         if (state.volume > 0) this.previous = state.volume;
         return this.act({ kind: "volume", value: state.volume ? 0 : this.previous });
       case "volume":
+        clearInterval(this.ramp);
+        if (!active) this.audio.pause();
         this.audio.volume = clamp(cmd.value, 1);
         publish({ volume: clamp(cmd.value, 1) });
         break;
@@ -440,6 +550,8 @@ class LocalPlayer {
     this.save();
   }
   dispose(erase: boolean) {
+    clearTimeout(this.alarm);
+    void this.context?.close().catch(() => {});
     this.clearSource();
     window.removeEventListener("pagehide", this.save);
     try {

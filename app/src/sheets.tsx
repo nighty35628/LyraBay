@@ -23,6 +23,8 @@ import {
   Volume2,
   X,
 } from "lucide-react";
+import { Studio } from "./studio";
+import { Extras, Sleep } from "./extras";
 import { connect, explain, request, web, mac, invoke } from "./api";
 import { Cover } from "./art";
 import { command, usePlayer } from "./player";
@@ -60,7 +62,11 @@ export function Login({
     const data = new FormData(event.currentTarget);
     try {
       ready(
-        await connect({ address, user: String(data.get("user")), password: String(data.get("password")) }),
+        await connect({
+          address,
+          user: String(data.get("user")),
+          password: String(data.get("password")),
+        }),
       );
     } catch (err) {
       message(explain(err, t));
@@ -242,7 +248,13 @@ function Settings({ prefs }: { prefs: Preferences }) {
           />
         )}
       </div>
+      <Extras />
       <div className="settings-group">
+        <Toggle
+          label={t("Fade on play and pause", "播放与暂停时淡入淡出")}
+          checked={p.fade}
+          change={(on) => command({ kind: "fade", on })}
+        />
         <Toggle
           label={t("Prefer MP3", "优先播放 MP3")}
           description={t(
@@ -266,7 +278,7 @@ function Settings({ prefs }: { prefs: Preferences }) {
         <LogOut size={17} />
         {t("Forget server", "忘记服务器")}
       </button>
-      <small className="footnote">LyraBay 2.0.0 · MIT</small>
+      <small className="footnote">LyraBay 2.4.0 · MIT</small>
     </>
   );
 }
@@ -288,8 +300,13 @@ function SongMenu({ song }: { song: Song }) {
           <small>{info(song)}</small>
         </div>
       </div>
+      <Extras />
       <div className="settings-group">
-        <SettingsLink label={t("Play next", "下一首播放")} action={() => enqueue(true)} icon={ListMusic} />
+        <SettingsLink
+          label={t("Play next", "下一首播放")}
+          action={() => enqueue(true)}
+          icon={ListMusic}
+        />
         <SettingsLink
           label={t("Add to queue", "添加到队列")}
           action={() => enqueue(false)}
@@ -338,7 +355,9 @@ function SongMenu({ song }: { song: Song }) {
         {song.artistId && (
           <SettingsLink
             label={t("Go to artist", "查看艺人")}
-            action={() => navigate({ kind: "artist", value: { id: song.artistId!, name: artist(song) } })}
+            action={() =>
+              navigate({ kind: "artist", value: { id: song.artistId!, name: artist(song) } })
+            }
             icon={MicVocal}
           />
         )}
@@ -355,7 +374,8 @@ function ListEditor({ data }: { data: Extract<DialogState, { kind: "add" | "crea
     if (busy) return;
     wait(true);
     try {
-      if (id && data.song) await request("updatePlaylist", { playlistId: id, songIdToAdd: data.song.id });
+      if (id && data.song)
+        await request("updatePlaylist", { playlistId: id, songIdToAdd: data.song.id });
       else if (name.trim())
         await request("createPlaylist", {
           name: name.trim(),
@@ -439,6 +459,8 @@ export function Sheet({
   }, []);
   const title = {
     settings: t("Settings", "设置"),
+    styles: t("Player style", "播放页样式"),
+    sleep: t("Sleep timer", "睡眠定时"),
     menu: t("Song options", "歌曲操作"),
     forget: t("Forget this server?", "忘记这台服务器？"),
     clearHistory: t("Clear recent songs?", "清空最近播放？"),
@@ -449,6 +471,7 @@ export function Sheet({
   return (
     <dialog
       ref={ref}
+      className={data.kind === "styles" ? "studio-dialog" : undefined}
       aria-labelledby="sheet-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -463,7 +486,11 @@ export function Sheet({
           <h2 id="sheet-title">{title}</h2>
           <Close action={close} />
         </div>
-        {data.kind === "settings" ? (
+        {data.kind === "styles" ? (
+          <Studio initial={data.section} />
+        ) : data.kind === "sleep" ? (
+          <Sleep />
+        ) : data.kind === "settings" ? (
           <Settings prefs={prefs} />
         ) : data.kind === "menu" ? (
           <SongMenu song={data.song} />
