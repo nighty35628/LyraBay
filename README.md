@@ -3,7 +3,7 @@
 <p align="center">A player for your Navidrome collection, from desktop to pocket.</p>
 <p align="center"><a href="https://github.com/nighty35628/LyraBay/releases/latest">Downloads</a> · <a href="https://nighty35628.github.io/LyraBay/">Open web player</a> · <a href="https://github.com/nighty35628/LyraBay/raw/main/docs/lyrabay.mp4">14-second preview</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-![A warm sunset cover in Now Playing alongside the current lyric](docs/player.jpg)
+![A vinyl record beside synchronized bilingual lyrics](docs/vinyl.jpg)
 
 Open the mini-player to let the record sleeve take center stage. LyraBay samples the artwork on your device and fades the room from one palette to the next. Swipe the cover left or right to change tracks, drag down to return to your library, or tap a timed lyric to jump to that line. English and Simplified Chinese are built in.
 
@@ -11,12 +11,12 @@ Open the mini-player to let the record sleeve take center stage. LyraBay samples
 
 | Platform | Download | How to start |
 | --- | --- | --- |
-| macOS 14+ | [Universal ZIP](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-macOS-universal.zip) | Move **LyraBay.app** to Applications. Supports Apple silicon and Intel. |
-| Windows x64 | [Portable ZIP](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-Windows-x64.zip) | Extract the whole folder and open **LyraBay.exe**. |
-| Linux x64 | [Portable tar.gz](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-Linux-x64.tar.gz) | Extract and run `./LyraBay/lyrabay` on a desktop with Chromium sandbox support. |
-| Android 8+ | [Signed APK](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-Android.apk) | Install the APK and keep Android System WebView current. |
-| iPhone and iPad, iOS 17+ | [Xcode project with built UI](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-iOS-Source.zip) | [Select a signing team and run](ios/README.md). The [unsigned IPA](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-iOS-unsigned.ipa) requires provisioning and an Apple signature before installation. |
-| Browser | [Play now](https://nighty35628.github.io/LyraBay/) · [Self-host](https://github.com/nighty35628/LyraBay/releases/download/v2.0.0/LyraBay-2.0.0-Web.zip) | Use an HTTPS server that allows CORS from the player origin. In Safari, use **Share → Add to Home Screen**. |
+| macOS 14+ | [Universal ZIP](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-macOS-universal.zip) | Move **LyraBay.app** to Applications. Supports Apple silicon and Intel. |
+| Windows x64 | [Portable ZIP](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Windows-x64.zip) | Extract the whole folder and open **LyraBay.exe**. |
+| Linux x64 | [Portable tar.gz](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Linux-x64.tar.gz) | Extract and run `./LyraBay/lyrabay` on a desktop with Chromium sandbox support. |
+| Android 8+ | [Signed APK](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Android.apk) | Install the APK and keep Android System WebView current. |
+| iPhone and iPad, iOS 17+ | [Xcode project with built UI](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-iOS-Source.zip) | [Select a signing team and run](ios/README.md). The [unsigned IPA](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-iOS-unsigned.ipa) requires provisioning and an Apple signature before installation. |
+| Browser | [Play now](https://nighty35628.github.io/LyraBay/) · [Self-host](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Web.zip) | Use an HTTPS server that allows CORS from the player origin. In Safari, use **Share → Add to Home Screen**. |
 
 The Mac build uses an ad-hoc signature and has no Apple notarization. The Windows build is unsigned. Check the matching SHA-256 file on [Releases](https://github.com/nighty35628/LyraBay/releases/latest) before opening a download. See [Apple’s guidance on downloaded apps](https://support.apple.com/en-us/102445). Version 2 uses its own Mac Keychain entry and listening history. Rename one copy if keeping both Mac versions.
 
@@ -28,6 +28,21 @@ Enter your Navidrome base URL, username and password. Include the path prefix if
   <img src="docs/switch-android.jpg" width="30%" alt="The palette changes with the next track">
 </p>
 
+## Player style
+
+Open **Settings → Player style** or the **···** menu in Now Playing and try **Vinyl**. The record eases up to one turn every 28 seconds, coasts to a stop on pause and resumes from that angle. Upgrades start with **Classic**. Try **Immersive**, **Pulse**, **Quiet** or **Lyrics**, then fine-tune the preview. Save up to 24 custom styles on this device.
+
+- **Cover and layout** — Choose square, rounded, round or vinyl artwork. Hide the cover to focus on lyrics. Set the spin speed, try a breathing effect, choose a track transition and adjust when controls appear.
+- **Effects** — Place bars, waves, a spectrum or dots in the top right, along the bottom or around the record. Choose artwork colors, a blurred cover, a flowing gradient or a solid background. The preview uses sample data. During playback LyraBay analyzes the stream on your device without using the microphone. The display stays still when samples are unavailable.
+- **Lyrics** — Tap **TR** for translations or **Aa** for romanization when available in your library. Show both languages, translate just the current line or show only the translation. Use the sliders button beside the lyrics to select versions or adjust timing in 0.1-second steps, saved per track. Word highlighting requires word timestamps. LyraBay never sends lyrics to a translation service.
+- **Desktop and timers** — Enable the floating mini player and desktop lyrics in Settings. Drag the lyrics into place, then lock them to let clicks pass through. Unlock them in Settings. Set the sleep timer for a number of minutes or the end of the current song. Fading on play and pause is optional.
+
+<p align="center">
+  <img src="docs/style-studio.jpg" width="30%" alt="Live preview and six presets">
+  <img src="docs/style-ring.jpg" width="30%" alt="Spectrum around a round album cover">
+  <img src="docs/style-words.jpg" width="30%" alt="Bilingual lyrics and the translation toggle">
+</p>
+
 ## Explore and listen
 
 - Browse albums, artists, songs and playlists. Search the full library, star favorites, create playlists and add songs.
@@ -35,7 +50,7 @@ Enter your Navidrome base URL, username and password. Include the path prefix if
 - Play next, append, move or remove queue entries. Duplicate songs keep separate positions. Shuffle keeps the current track, and turning it off restores the original order.
 - Show lyrics, the queue or just the record sleeve. Plain lyrics work when timed lines are unavailable. Turn off animations in Settings or use the system’s Reduce Motion preference.
 - Resume the saved queue and position paused. Choose MP3 for limited bandwidth or unsupported codecs. MP3 fallback requires transcoding on Navidrome.
-- Use the Mac menu bar and AirPlay controls, Apple system media controls or Android’s playback notification. The web player follows the browser’s background playback rules.
+- Use the Mac menu bar and AirPlay controls, Apple system media controls or the Android Media3 playback notification. The web player follows the browser’s background playback rules.
 
 ![Album discovery with a sleeve and vinyl record, recently added albums and the playback bar](docs/home.jpg)
 
@@ -82,7 +97,7 @@ npm run build
 | Windows and Linux | `npm run desktop` for development. `npm run pack:desktop` packages both x64 builds on macOS or Linux with zip and tar installed. |
 | Android | With JDK 17+ and Android SDK 35, run `cd android && ./gradlew :app:assembleDebug`. Release signing keys stay outside this repository. |
 
-Install the Playwright browsers with `npx playwright install chromium webkit`, then run `npm run test:ui` and `npm run test:desktop`. The [build workflow](.github/workflows/build.yml) shows the simulator and emulator tests. These use a loopback fixture with silent audio. Do not put a real server or credentials in tests or issue reports.
+Install the Playwright browsers with `npx playwright install chromium webkit`, then run `npm run test:ui` and `npm run test:desktop`. The [build workflow](.github/workflows/build.yml) shows the simulator and emulator tests. These use a local fixture with synthetic test audio. Do not put a real server or credentials in tests or issue reports.
 
 ### Project layout
 
@@ -90,6 +105,6 @@ Install the Playwright browsers with `npx playwright install chromium webkit`, t
 
 ### Credits
 
-[Supersonic](https://github.com/supersonic-app/supersonic) informed the desktop queue controls, [Feishin](https://github.com/jeffvli/feishin) the library and search interactions, and [Amperfy](https://github.com/BLeeEZ/amperfy) the timed lyrics. See the [OpenSubsonic reference](https://opensubsonic.github.io/docs/) for protocol details. The interface uses Manrope and Lucide. Third-party notices ship in `licenses.txt`.
+[Supersonic](https://github.com/supersonic-app/supersonic) informed the desktop queue controls, [Feishin](https://github.com/jeffvli/feishin) the library and search interactions, and [Amperfy](https://github.com/BLeeEZ/amperfy) the timed lyrics. See the [OpenSubsonic reference](https://opensubsonic.github.io/docs/) for protocol details. The interface uses Manrope and Lucide. Third-party notices ship in `licenses.txt`, with `media3-license.txt` included on Android.
 
 [MIT License](LICENSE)
