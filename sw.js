@@ -1,4 +1,4 @@
-const name = "lyrabay-455c12ceae0b";
+const name = "lyrabay-66e17c747baf";
 const staticResources = ["app.css","app.js","icon-192.png","icon-512.png","index.html","licenses.txt","logo.png","manifest.webmanifest","manrope.woff2"].map((resource) => new URL(resource, self.registration.scope).href);
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(name).then((cache) => cache.addAll(staticResources)));
