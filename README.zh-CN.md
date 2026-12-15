@@ -9,14 +9,16 @@
 
 ## 下载安装
 
+在[最新发布页](https://github.com/nighty35628/LyraBay/releases/latest)的 **Assets** 下按平台选择文件。Android 使用以 `-Android.apk` 结尾的安装包。
+
 | 平台 | 下载 | 打开方式 |
 | --- | --- | --- |
-| macOS 14 及以上 | [通用版 ZIP](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-macOS-universal.zip) | 解压后把 **LyraBay.app** 移入“应用程序”。支持 Apple 芯片和 Intel。 |
-| Windows x64 | [便携版 ZIP](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Windows-x64.zip) | 完整解压，打开 **LyraBay.exe**，保留同目录的资源文件。 |
-| Linux x64 | [便携版 tar.gz](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Linux-x64.tar.gz) | 解压后运行 `./LyraBay/lyrabay`，需要支持 Chromium 沙箱的桌面环境。 |
-| Android 8 及以上 | [已签名 APK](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Android.apk) | 安装 APK，保持 Android 系统 WebView 为较新版本。 |
-| iPhone 和 iPad，iOS 17 及以上 | [带界面资源的 Xcode 工程](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-iOS-Source.zip) | [选择自己的签名团队并运行](ios/README.md)。另提供[未签名 IPA](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-iOS-unsigned.ipa)，需要有效的描述文件和 Apple 签名，无法直接安装。 |
-| 浏览器 | [在线使用](https://nighty35628.github.io/LyraBay/) · [自行部署](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Web.zip) | 在线版需要支持 HTTPS 的音乐服务器，并允许播放器来源跨域访问。Safari 可从“分享”菜单添加至主屏幕。 |
+| macOS 14 及以上 | [通用版 ZIP](https://github.com/nighty35628/LyraBay/releases/latest) | 解压后把 **LyraBay.app** 移入“应用程序”。支持 Apple 芯片和 Intel。 |
+| Windows x64 | [便携版 ZIP](https://github.com/nighty35628/LyraBay/releases/latest) | 完整解压，打开 **LyraBay.exe**，保留同目录的资源文件。 |
+| Linux x64 | [便携版 tar.gz](https://github.com/nighty35628/LyraBay/releases/latest) | 解压后运行 `./LyraBay/lyrabay`，需要支持 Chromium 沙箱的桌面环境。 |
+| Android 8 及以上 | [已签名 APK](https://github.com/nighty35628/LyraBay/releases/latest) | 安装 APK，保持 Android 系统 WebView 为较新版本。 |
+| iPhone 和 iPad，iOS 17 及以上 | [带界面资源的 Xcode 工程](https://github.com/nighty35628/LyraBay/releases/latest) | [选择自己的签名团队并运行](ios/README.md)。另提供[未签名 IPA](https://github.com/nighty35628/LyraBay/releases/latest)，需要有效的描述文件和 Apple 签名，无法直接安装。 |
+| 浏览器 | [在线使用](https://nighty35628.github.io/LyraBay/) · [自行部署](https://github.com/nighty35628/LyraBay/releases/latest) | 在线版需要支持 HTTPS 的音乐服务器，并允许播放器来源跨域访问。Safari 可从“分享”菜单添加至主屏幕。 |
 
 Mac 版采用本地临时签名，未经 Apple 公证。Windows 版没有发布者签名。每个下载包都在[发布页](https://github.com/nighty35628/LyraBay/releases/latest)提供 SHA-256 校验文件。macOS 弹出来源提示时可查看 [Apple 的说明](https://support.apple.com/zh-cn/102445)。Mac 版 2.x 使用单独的钥匙串条目和播放记录。想保留 1.0 时，请先给其中一个应用改名。
 
@@ -100,6 +102,10 @@ npm run build
 | Android | 使用 JDK 17 及以上和 Android SDK 35，运行 `cd android && ./gradlew :app:assembleDebug`。正式签名密钥由发布者在仓库外管理。 |
 
 运行 `npx playwright install chromium webkit` 安装测试浏览器，然后执行 `npm run test:ui` 和 `npm run test:desktop`。[持续集成配置](.github/workflows/build.yml)中还包含手机模拟器测试，使用回环地址上的虚构曲库与测试音频。请勿将真实服务器信息提交到测试文件或问题报告。
+
+### 自动发布
+
+推送 `v主版本.次版本.修订号` 标签后，GitHub Actions 自动运行测试、打包、签名 Android、核对下载文件、部署网页版并公开 Release。使用 `-check` 后缀可以演练。详见[发布指南](docs/releasing.md#发布-lyrabay)。
 
 ### 源码结构
 

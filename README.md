@@ -9,14 +9,16 @@ Open the mini-player to let the record sleeve take center stage. LyraBay samples
 
 ## Get the player
 
+Choose the file for your platform under **Assets** on the [latest release](https://github.com/nighty35628/LyraBay/releases/latest). For Android, choose the file ending in `-Android.apk`.
+
 | Platform | Download | How to start |
 | --- | --- | --- |
-| macOS 14+ | [Universal ZIP](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-macOS-universal.zip) | Move **LyraBay.app** to Applications. Supports Apple silicon and Intel. |
-| Windows x64 | [Portable ZIP](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Windows-x64.zip) | Extract the whole folder and open **LyraBay.exe**. |
-| Linux x64 | [Portable tar.gz](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Linux-x64.tar.gz) | Extract and run `./LyraBay/lyrabay` on a desktop with Chromium sandbox support. |
-| Android 8+ | [Signed APK](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Android.apk) | Install the APK and keep Android System WebView current. |
-| iPhone and iPad, iOS 17+ | [Xcode project with built UI](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-iOS-Source.zip) | [Select a signing team and run](ios/README.md). The [unsigned IPA](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-iOS-unsigned.ipa) requires provisioning and an Apple signature before installation. |
-| Browser | [Play now](https://nighty35628.github.io/LyraBay/) · [Self-host](https://github.com/nighty35628/LyraBay/releases/download/v2.4.0/LyraBay-2.4.0-Web.zip) | Use an HTTPS server that allows CORS from the player origin. In Safari, use **Share → Add to Home Screen**. |
+| macOS 14+ | [Universal ZIP](https://github.com/nighty35628/LyraBay/releases/latest) | Move **LyraBay.app** to Applications. Supports Apple silicon and Intel. |
+| Windows x64 | [Portable ZIP](https://github.com/nighty35628/LyraBay/releases/latest) | Extract the whole folder and open **LyraBay.exe**. |
+| Linux x64 | [Portable tar.gz](https://github.com/nighty35628/LyraBay/releases/latest) | Extract and run `./LyraBay/lyrabay` on a desktop with Chromium sandbox support. |
+| Android 8+ | [Signed APK](https://github.com/nighty35628/LyraBay/releases/latest) | Install the APK and keep Android System WebView current. |
+| iPhone and iPad, iOS 17+ | [Xcode project with built UI](https://github.com/nighty35628/LyraBay/releases/latest) | [Select a signing team and run](ios/README.md). The [unsigned IPA](https://github.com/nighty35628/LyraBay/releases/latest) requires provisioning and an Apple signature before installation. |
+| Browser | [Play now](https://nighty35628.github.io/LyraBay/) · [Self-host](https://github.com/nighty35628/LyraBay/releases/latest) | Use an HTTPS server that allows CORS from the player origin. In Safari, use **Share → Add to Home Screen**. |
 
 The Mac build uses an ad-hoc signature and has no Apple notarization. The Windows build is unsigned. Check the matching SHA-256 file on [Releases](https://github.com/nighty35628/LyraBay/releases/latest) before opening a download. See [Apple’s guidance on downloaded apps](https://support.apple.com/en-us/102445). Version 2 uses its own Mac Keychain entry and listening history. Rename one copy if keeping both Mac versions.
 
@@ -100,6 +102,10 @@ npm run build
 | Android | With JDK 17+ and Android SDK 35, run `cd android && ./gradlew :app:assembleDebug`. Release signing keys stay outside this repository. |
 
 Install the Playwright browsers with `npx playwright install chromium webkit`, then run `npm run test:ui` and `npm run test:desktop`. The [build workflow](.github/workflows/build.yml) shows the simulator and emulator tests. These use a local fixture with synthetic test audio. Do not put a real server or credentials in tests or issue reports.
+
+### Automated releases
+
+Push a new `vMAJOR.MINOR.PATCH` tag to test and package every platform, sign Android, verify downloads, deploy Pages and publish a GitHub release. Append `-check` for a rehearsal. See the [release guide](docs/releasing.md).
 
 ### Project layout
 
