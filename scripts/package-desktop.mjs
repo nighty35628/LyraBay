@@ -1,6 +1,6 @@
 // Assemble the two x64 portable builds from an exact, checksum-verified runtime.
 // Only out/desktop (never the repository or user data) goes into the application archive.
-import { download } from "@electron/get";
+import { downloadArtifact } from "@electron/get";
 import { createPackage, listPackage } from "@electron/asar";
 import extract from "extract-zip";
 import { mkdir, readFile, rename, rm, writeFile, copyFile } from "node:fs/promises";
@@ -62,7 +62,7 @@ for (const platform of targets.length ? targets : ["win32", "linux"]) {
   const filename = "electron-v" + version + "-" + platform + "-x64.zip";
   const archive = process.env.LYRABAY_RUNTIME_CACHE
     ? join(process.env.LYRABAY_RUNTIME_CACHE, filename)
-    : await download(version, { platform, arch: "x64" });
+    : await downloadArtifact({ version, artifactName: "electron", platform, arch: "x64" });
   if (!expected[filename] || (await checksum(archive)) !== expected[filename])
     throw Error("Unexpected checksum for " + filename);
   console.log("Verified " + filename);
