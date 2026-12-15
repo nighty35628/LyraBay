@@ -73,6 +73,8 @@ async function run(
       return;
     }
     const seek = page.locator(".timeline.large input");
+    // The view-transition overlay can still intercept a raw drag on a busy runner.
+    await seek.hover({ trial: true });
     const box = await seek.boundingBox();
     await page.mouse.move(box.x + 14, box.y + box.height / 2);
     await page.mouse.down();
