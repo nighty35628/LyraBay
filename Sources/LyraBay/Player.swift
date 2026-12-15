@@ -683,14 +683,23 @@ final class PlaybackSamples: @unchecked Sendable {
                 Unmanaged<PlaybackSamples>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
                     .collect(list, frames: actual.pointee)
             })
-        var tap: MTAudioProcessingTap?
-        guard
+        // The Swift importer exposes either a managed object or a retained
+        // Unmanaged reference, depending on the SDK's Core Foundation annotations.
+        func create<T>(_ fill: (UnsafeMutablePointer<T?>) -> OSStatus) -> T? {
+            var result: T?
+            return fill(&result) == noErr ? result : nil
+        }
+        func adopt(_ value: MTAudioProcessingTap) -> MTAudioProcessingTap { value }
+        func adopt(_ value: Unmanaged<MTAudioProcessingTap>) -> MTAudioProcessingTap {
+            value.takeRetainedValue()
+        }
+        let tap = create {
             MTAudioProcessingTapCreate(
-                kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PreEffects, &tap) == noErr,
-            let tap
-        else { return nil }
+                kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PreEffects, $0)
+        }
+        guard let tap else { return nil }
         let input = AVMutableAudioMixInputParameters(track: track)
-        input.audioTapProcessor = tap
+        input.audioTapProcessor = adopt(tap)
         let mix = AVMutableAudioMix()
         mix.inputParameters = [input]
         return mix
