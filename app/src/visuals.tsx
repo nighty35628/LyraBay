@@ -58,6 +58,7 @@ export function Platter({
 }) {
   const face = useRef<HTMLDivElement>(null);
   const turn = useRef<Animation | null>(null);
+  const phase = useRef(0);
   const moving = useMotion();
   const rotate = moving && look.movement === "spin" && ["round", "vinyl"].includes(look.cover);
   useLayoutEffect(() => {
@@ -67,10 +68,11 @@ export function Platter({
       iterations: Infinity,
     });
     animation.pause();
-    animation.currentTime = 0;
+    animation.currentTime = phase.current;
     animation.playbackRate = 0;
     turn.current = animation;
     return () => {
+      phase.current = Number(animation.currentTime ?? 0) % 28000;
       animation.cancel();
       turn.current = null;
     };
@@ -78,6 +80,7 @@ export function Platter({
   useEffect(() => {
     const animation = turn.current;
     if (!animation) return;
+    const activeTurn = animation;
     const from = animation.playbackRate,
       to = playing ? 28 / look.period : 0;
     if (!from && !to) return;
@@ -86,9 +89,9 @@ export function Platter({
     let raf = 0;
     function ramp(now: number) {
       const x = Math.min(1, Math.max(0, (now - started) / (playing ? 850 : 550)));
-      animation!.playbackRate = from + (to - from) * x * (2 - x);
+      activeTurn.playbackRate = from + (to - from) * x * (2 - x);
       if (x < 1) raf = requestAnimationFrame(ramp);
-      else if (!playing) animation!.pause();
+      else if (!playing) activeTurn.pause();
     }
     raf = requestAnimationFrame(ramp);
     return () => cancelAnimationFrame(raf);
@@ -122,7 +125,14 @@ function paint(
     const t = i / (count - 1);
     const index = (ring ? Math.abs(2 * t - 1) : t) * (bins - 1);
     const k = Math.floor(index);
-    const amplitude = (values[k] + (values[Math.min(k + 1, bins - 1)] - values[k]) * (index - k)) * gain;
+    // A short meter must still represent every frequency band.
+    let level = values[k] + (values[Math.min(k + 1, bins - 1)] - values[k]) * (index - k);
+    if (count < bins) {
+      const start = Math.floor((i * bins) / count);
+      const end = Math.floor(((i + 1) * bins) / count);
+      for (let j = start; j < end; j++) level = Math.max(level, values[j]);
+    }
+    const amplitude = level * gain;
     const length = ring ? w * (0.006 + 0.061 * amplitude) : Math.max(2, (h - 4) * amplitude);
     const a = (2 * Math.PI * i) / count,
       dx = ring ? Math.sin(a) : 0,

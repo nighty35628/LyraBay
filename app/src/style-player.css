@@ -140,20 +140,7 @@
 }
 .stage.solo[data-meter="bottom"] .sleeve-wrap,
 .stage.solo:has(.live-caption) .sleeve-wrap {
-  max-height: calc(100dvh - 465px - var(--safe-t) - var(--safe-b));
-  height: auto;
-  width: auto;
-  max-width: var(--size);
-  height: var(--size);
-  aspect-ratio: 1;
-}
-.stage.solo:has(.live-caption) .sleeve-wrap {
-  max-height: calc(100dvh - 498px - var(--safe-t) - var(--safe-b));
-}
-.stage.solo[data-meter="bottom"] .sleeve-wrap,
-.stage.solo:has(.live-caption) .sleeve-wrap {
   width: min(var(--size), max(84px, calc(100dvh - 478px - var(--safe-t) - var(--safe-b))));
-  max-height: none;
   height: auto;
 }
 .stage.with-panel[data-meter="bottom"] .sleeve-wrap {
@@ -385,6 +372,9 @@
 .verses.soften:not(.plain) button[aria-current="false"]:not(:hover, :focus) {
   filter: blur(1.3px);
 }
+.lyrics:focus-within {
+  outline: none;
+}
 .lyrics:has(.verses:focus-visible) {
   outline: 2px solid rgb(var(--accent));
 }
@@ -458,8 +448,7 @@ dialog.studio-dialog {
   position: relative;
   height: 82%;
   aspect-ratio: 1;
-  max-width: 37%;
-  max-height: 35vw;
+  max-height: min(35vw, 140px);
   flex: none;
   border-radius: 10px;
 }
@@ -701,13 +690,33 @@ dialog.studio-dialog {
     display: none;
   }
   .preview-screen {
-    height: 130px;
+    height: 164px;
+    padding-block: 6px 10px;
+  }
+  .preview-lines > span {
+    display: none;
+  }
+  .preview-lines {
+    line-height: 1.2;
+    gap: 3px;
+  }
+  .preview-lines b {
+    -webkit-line-clamp: 2;
+  }
+  .preview-lines small {
+    -webkit-line-clamp: 1;
+  }
+  .stage.solo:has(.live-caption) .sleeve-wrap {
+    width: min(var(--size), 100%);
+  }
+  .stage.solo[data-meter="bottom"] .sleeve-wrap {
+    width: min(var(--size), max(80px, calc(100dvh - 380px - var(--safe-b) - var(--safe-t))));
   }
   .preview-lines b {
     font-size: 14px;
   }
   .preview-disc {
-    height: 68%;
+    height: 84%;
   }
   .preview-tools {
     --target: 28px;
@@ -728,7 +737,7 @@ dialog.studio-dialog {
     height: auto;
   }
   .preview-screen {
-    display: none;
+    height: 158px;
   }
   .stage.with-panel .verse-tools {
     height: 32px;

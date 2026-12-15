@@ -17,7 +17,7 @@ android {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
-    sourceSets.main.assets.srcDirs = ["../../out/web"]
+    sourceSets.main.assets.srcDirs = ["../../out/web", "src/main/assets"]
     sourceSets.androidTest.assets.srcDirs = ["../../Tests/Mobile"]
 }
 tasks.register("checkPlayerAssets") {

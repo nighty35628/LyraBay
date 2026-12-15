@@ -13,7 +13,7 @@
     "dev": "node scripts/web.mjs --serve",
     "desktop": "npm run build && node scripts/desktop.mjs && electron out/desktop",
     "pack:desktop": "npm run build && node scripts/package-desktop.mjs",
-    "test:ui": "npm run build && node app/tests/ui.mjs",
+    "test:ui": "npm run build && node app/tests/ui.mjs && node app/tests/styles.mjs",
     "test:desktop": "npm run build && node scripts/desktop.mjs && node app/tests/electron.mjs",
     "pack:web": "npm run build && node scripts/package-web.mjs",
     "pack:ios-source": "npm run build && node scripts/package-ios.mjs"

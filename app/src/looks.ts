@@ -123,8 +123,6 @@ export function readLook(input: unknown): Look {
 }
 export function styleVars(look: Look): CSSProperties {
   return {
-    "--spin-period": look.period + "s",
-    "--beat": look.intensity / 100,
     "--mist": look.blur + "px",
     "--light": look.light / 100,
     "--saturation": look.saturation / 100,

@@ -4,11 +4,15 @@ import { fetchLyrics } from "./api";
 import { type Song, lineAt, lineTime, time } from "./types";
 import { arrange, content, normalizeLyrics, type TrackText, type Selection, type Cue } from "./lyrics";
 import { looks, storage, patchLook } from "./looks";
-import { useElapsed, command } from "./player";
+import { useElapsed, command, usePlayer } from "./player";
 import { Icon, reduceMotion, useUI } from "./ui";
 
 const prefsKey = (identity: string) => "LyraBay.verses." + identity;
 export function forgetLyrics(identity: string) {
+  if (owner === identity) {
+    store = undefined;
+    owner = "";
+  }
   try {
     localStorage.removeItem(prefsKey(identity));
   } catch {}
@@ -92,10 +96,27 @@ export function Caption({ text }: { text: TextState }) {
   );
 }
 function Sung({ line, time }: { line: Cue; time: number }) {
+  const { phase } = usePlayer();
+  const [tick, set] = useState(time);
+  useEffect(() => {
+    set(time);
+    if (phase !== "playing") return;
+    const start = performance.now();
+    let timer = 0;
+    // Schedule only upcoming word boundaries, and resync on each native position sample.
+    function step() {
+      const now = time + performance.now() - start;
+      set(now);
+      const next = line.words?.find((w) => w.start > now);
+      if (next && next.start - time < 500) timer = window.setTimeout(step, Math.ceil(next.start - now));
+    }
+    step();
+    return () => clearTimeout(timer);
+  }, [line, time, phase]);
   return (
     <>
       {line.words?.map((w, i) => (
-        <span key={i} className={time >= w.start ? "sung" : "unsung"}>
+        <span key={i} className={tick >= w.start ? "sung" : "unsung"}>
           {w.value}
         </span>
       ))}

@@ -7,7 +7,7 @@ import { fixture } from "./server.mjs";
 
 // Exercise the actual preload, sandbox, custom media protocol and renderer.
 // Keep this test independent of the developer's account and OS keyring.
-const { url, server, stats } = await fixture();
+const { url, server, stats } = await fixture(0, { testTone: true });
 const sandbox = await mkdtemp(join(tmpdir(), "lyrabay-test-"));
 let app;
 try {
@@ -44,6 +44,19 @@ try {
   console.log("PASS stream and playback");
   await page.click(".dock-left .track");
   await page.waitForSelector(".lyrics");
+  await page.click(".stage .lucide-ellipsis");
+  await page.click("dialog .lucide-sliders-horizontal");
+  await page.click('[data-preset="vinyl"]');
+  await page.click("dialog .close");
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector(".stage .meter-top");
+    if (!canvas?.dataset.sampleRate) return false;
+    const data = canvas
+      .getContext("2d")
+      .getImageData(0, 0, canvas.width, Math.floor(canvas.height / 3)).data;
+    return data.some((x) => x > 0);
+  });
+  console.log("PASS desktop stream spectrum");
   await page.locator(".verses button").nth(4).click();
   await page.waitForFunction(() => Number(document.querySelector(".stage input")?.value) > 40);
   await page.click(".stage .play");

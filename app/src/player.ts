@@ -89,13 +89,21 @@ async function sync(cmd?: Command) {
     if (cmd) onFailure?.(e);
   }
 }
+let backgroundLyrics = false;
+export function followDesktopLyrics(on: boolean) {
+  backgroundLyrics = on;
+}
 async function poll() {
   const token = epoch;
-  if (document.visibilityState !== "hidden") await sync();
+  if (!document.hidden || backgroundLyrics) await sync();
   if (epoch === token && connected) {
     timer = window.setTimeout(
       poll,
-      document.hidden ? 3000 : state.phase === "playing" || state.phase === "loading" ? 260 : 1000,
+      document.hidden && !backgroundLyrics
+        ? 3000
+        : state.phase === "playing" || state.phase === "loading"
+          ? 260
+          : 1000,
     );
   }
 }
@@ -112,6 +120,7 @@ function onVisible() {
 }
 export function stopPlayer(erase = false) {
   connected = false;
+  backgroundLyrics = false;
   epoch++;
   revision = -1;
   document.removeEventListener("visibilitychange", onVisible);

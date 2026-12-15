@@ -3,7 +3,7 @@ import { Moon, SlidersHorizontal } from "lucide-react";
 import { mac, desktop, invoke } from "./api";
 import { useUI, SettingsLink, Toggle } from "./ui";
 import { looks } from "./looks";
-import { usePlayer, command, current, useElapsed } from "./player";
+import { usePlayer, command, current, useElapsed, followDesktopLyrics } from "./player";
 import { artist } from "./types";
 import { nowLine, useText } from "./verses";
 
@@ -36,7 +36,11 @@ export function Windows() {
   const line = nowLine(text, useElapsed(), looks.use());
   const { error, t } = useUI();
   const main = line?.main || song?.title || "LyraBay";
-  const sub = line?.translation || line?.reading || (song ? artist(song) : "");
+  const sub = line?.translation || line?.reading || (!line && song ? artist(song) : "");
+  useEffect(() => {
+    followDesktopLyrics(enabled.lyrics);
+    return () => followDesktopLyrics(false);
+  }, [enabled.lyrics]);
   const playing = p.phase === "playing" || p.phase === "loading";
   useEffect(() => {
     if (!mac && !desktop) return;

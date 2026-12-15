@@ -560,16 +560,7 @@ export function Stage({
       <Backdrop look={look} tint={tint} art={song?.coverArt} active={playing} />
       <header className="stage-head" ref={focus}>
         <Icon glyph={ChevronDown} size={25} label={t("Collapse player", "收起播放页")} onClick={close} />
-        <span className="overline">
-          {p.sleep ? (
-            <SleepBadge />
-          ) : (
-            <>
-              {playing && look.meter === "off" && <Bars />}
-              {label}
-            </>
-          )}
-        </span>
+        <span className="overline">{p.sleep ? <SleepBadge /> : label}</span>
         <div className="right-keys">
           {top && <Meter active={playing} look={look} />}
           <RoutePicker />

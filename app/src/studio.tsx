@@ -158,11 +158,14 @@ export function Studio({ initial = "design" }: { initial?: keyof typeof sections
             if (key === "cover") {
               if (!["vinyl", "round"].includes(value) && look.movement === "spin")
                 patch.movement = "still";
+              if (!["vinyl", "round"].includes(value) && look.meter === "ring") patch.meter = "bottom";
               if (value !== "hidden" && look.layout === "lyrics") patch.layout = "auto";
               if (value === "hidden") patch.layout = "lyrics";
             }
-            if (key === "movement" && value === "spin" && !["vinyl", "round"].includes(look.cover))
-              patch.cover = "round";
+            if (key === "movement" && value === "spin") {
+              if (!["vinyl", "round"].includes(look.cover)) patch.cover = "round";
+              if (look.layout === "lyrics") patch.layout = "auto";
+            }
             if (key === "layout" && value !== "lyrics" && look.cover === "hidden")
               patch.cover = "rounded";
             if (key === "meter" && value === "ring") {

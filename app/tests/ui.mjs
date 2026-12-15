@@ -6,7 +6,7 @@ import { fixture } from "./server.mjs";
 const gallery = process.argv.includes("--gallery");
 const dir = "out/screens";
 await mkdir(dir, { recursive: true });
-const { url, server, stats } = await fixture();
+
 const logs = [];
 async function run(
   browser,
@@ -14,6 +14,8 @@ async function run(
   height,
   { mobile = false, zh = false, tag = "test", reduce = false, quick = false } = {},
 ) {
+  // Every viewport edits playlists and favorites. Never reuse the preceding case's server state.
+  const { url, server, stats } = await fixture();
   const ctx = await browser.newContext({
     viewport: { width, height },
     hasTouch: mobile,
@@ -163,34 +165,31 @@ async function run(
     throw e;
   } finally {
     await ctx.close();
+    server.closeAllConnections();
+    server.close();
+    assert.equal(stats.authErrors, 0);
+    assert(stats.stream > 0);
   }
 }
-try {
-  for (const engine of [chromium, webkit]) {
-    const browser = await engine.launch(
-      engine === chromium ? { executablePath: process.env.CHROME_PATH } : {},
-    );
-    try {
-      if (engine === chromium) {
-        await run(browser, 1360, 850, { tag: "" });
-        await run(browser, 1280, 810, { zh: true, tag: "-cn" });
-        await run(browser, 360, 800, { mobile: true, tag: "-android", reduce: true });
-        await run(browser, 810, 385, { mobile: true, quick: true });
-      } else {
-        await run(browser, 390, 844, { mobile: true, zh: true, tag: "-iphone" });
-        await run(browser, 320, 568, { mobile: true, quick: true });
-        await run(browser, 768, 1024, { mobile: true, quick: true });
-        await run(browser, 1024, 640, { quick: true, reduce: true });
-      }
-    } finally {
-      await browser.close();
+for (const engine of [chromium, webkit]) {
+  const browser = await engine.launch(
+    engine === chromium ? { executablePath: process.env.CHROME_PATH } : {},
+  );
+  try {
+    if (engine === chromium) {
+      await run(browser, 1360, 850, { tag: "" });
+      await run(browser, 1280, 810, { zh: true, tag: "-cn" });
+      await run(browser, 360, 800, { mobile: true, tag: "-android", reduce: true });
+      await run(browser, 810, 385, { mobile: true, quick: true });
+    } else {
+      await run(browser, 390, 844, { mobile: true, zh: true, tag: "-iphone" });
+      await run(browser, 320, 568, { mobile: true, quick: true });
+      await run(browser, 768, 1024, { mobile: true, quick: true });
+      await run(browser, 1024, 640, { quick: true, reduce: true });
     }
+  } finally {
+    await browser.close();
   }
-  assert.equal(stats.authErrors, 0);
-  assert(stats.stream > 0);
-  assert.deepEqual(logs, []);
-  console.log("PASS no external requests or page errors");
-} finally {
-  server.closeAllConnections();
-  server.close();
 }
+assert.deepEqual(logs, []);
+console.log("PASS no external requests or page errors");
