@@ -30,6 +30,8 @@ Enter your Navidrome base URL, username and password. Include the path prefix if
 
 ## Player style
 
+[Watch Vinyl, lyric controls and Pulse in the 19-second silent recording](https://github.com/nighty35628/LyraBay/raw/main/docs/player-style.mp4)
+
 Open **Settings → Player style** or the **···** menu in Now Playing and try **Vinyl**. The record eases up to one turn every 28 seconds, coasts to a stop on pause and resumes from that angle. Upgrades start with **Classic**. Try **Immersive**, **Pulse**, **Quiet** or **Lyrics**, then fine-tune the preview. Save up to 24 custom styles on this device.
 
 - **Cover and layout** — Choose square, rounded, round or vinyl artwork. Hide the cover to focus on lyrics. Set the spin speed, try a breathing effect, choose a track transition and adjust when controls appear.
